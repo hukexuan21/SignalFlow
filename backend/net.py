@@ -3,7 +3,7 @@ from urllib.parse import urlsplit, urljoin, urlencode, parse_qsl, urlunsplit
 from collections import defaultdict
 
 TRUSTED = set(
-    "api.github.com hacker-news.firebaseio.com dev.to export.arxiv.org github.blog blog.github.com www.langchain.com changelog.langchain.com huggingface.co blog.cloudflare.com www.microsoft.com deepmind.google developers.googleblog.com blog.langchain.com vercel.com openai.com cursor.com".split()
+    "api.github.com hacker-news.firebaseio.com dev.to export.arxiv.org github.blog blog.github.com www.langchain.com changelog.langchain.com huggingface.co blog.cloudflare.com www.microsoft.com deepmind.google developers.googleblog.com blog.langchain.com vercel.com openai.com cursor.com simonwillison.net www.oneusefulthing.org oneusefulthing.org www.latent.space latent.space lilianweng.github.io".split()
 )
 locks = defaultdict(threading.Lock)
 last = defaultdict(float)

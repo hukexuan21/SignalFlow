@@ -462,9 +462,52 @@ export function Empty({ text = L("这里暂无内容", "Nothing here yet") }) {
     </div>
   );
 }
+const TIPS_SOURCES = new Set([
+  "Simon Willison",
+  "One Useful Thing",
+  "Latent Space",
+  "Lil'Log",
+  "DEV Community",
+  "DEV · Agents",
+]);
+const TIPS_CATEGORIES = new Set([
+  "AI工具及使用技巧",
+  "AI编程与Vibe Coding",
+  "个人成长与学习方法",
+]);
+const TIPS_TITLE_PATTERN =
+  /\b(how to|tips?|tricks?|guide|tutorial|playbook|prompt(?:s|ing)?|cheatsheet|best practices?|lessons? learned|walkthrough|hands-on|cookbook|step-by-step|claude\.md|cursor rules?)\b|技巧|教程|实战|指南|提示词|避坑|方法论|踩坑|手把手|保姆级|拆解/i;
+const TIPS_BODY_PATTERN =
+  /\b(how to|tips?|tricks?|guide|tutorial|playbook|workflow|prompt(?:s|ing)?|cheatsheet|best practices?|lessons? learned|walkthrough|hands-on|cookbook|step-by-step)\b|技巧|教程|实战|指南|工作流|提示词|避坑|方法论|踩坑|手把手|保姆级|拆解/i;
+
+export function itemTrack(r: any): "frontier" | "tips" {
+  if (!r) return "frontier";
+  const src = String(r.source || "").replace(/^↳\s*/, "");
+  if (TIPS_SOURCES.has(src)) return "tips";
+  if (r.kind === "arxiv") return "frontier";
+  const title = String(r.title || "");
+  const tags = String(r.tags || "");
+  const text = `${title} ${r.summary || ""} ${tags}`;
+  if (r.kind === "github") {
+    return /\b(prompt(?:s|ing)?|cookbook|playbook|awesome|guide|tutorial|cheatsheet|skills?|tips?)\b|技巧|教程|提示词|指南/i.test(
+      `${title} ${tags}`,
+    )
+      ? "tips"
+      : "frontier";
+  }
+  if (r.info?.official) {
+    return TIPS_TITLE_PATTERN.test(title) ? "tips" : "frontier";
+  }
+  if (TIPS_CATEGORIES.has(r.category)) return "tips";
+  if (TIPS_BODY_PATTERN.test(text)) return "tips";
+  if (r.kind === "dev" || r.category === "高质量技术长帖") return "tips";
+  return "frontier";
+}
+
 export function Row({ r, ctx }) {
   let { open, change, selected, setSelected, bulk, active, mode } = ctx;
   const tr = useTranslatedItem(r);
+  const trackKind = itemTrack(r);
   return (
     <article
       className={"story " + (active == r.id ? "active" : "")}
@@ -500,6 +543,18 @@ export function Row({ r, ctx }) {
               {r.created.slice(11, 16)}
             </span>
           )}
+          <span
+            className={"track-badge " + trackKind}
+            title={
+              trackKind === "tips"
+                ? L("大佬实用技巧", "Practitioner tips")
+                : L("AI 前沿资讯", "AI frontier news")
+            }
+          >
+            {trackKind === "tips"
+              ? L("技巧", "Tips")
+              : L("前沿", "Frontier")}
+          </span>
           <span
             className={"score g" + level(r)}
             title={L("等级 · 规则分", "Grade · Rule score")}
@@ -781,6 +836,11 @@ function Detail({ ctx, initial, itemId }) {
           <div className="flex meta">
             <Brand s={r.source} />
             {r.source} · {date(r.published)}{" "}
+            <span className={"track-badge " + itemTrack(r)}>
+              {itemTrack(r) === "tips"
+                ? L("大佬实用技巧", "Practitioner tips")
+                : L("AI 前沿资讯", "AI frontier news")}
+            </span>
           </div>
           <h2>{tr.title}</h2>
           {tr.titleTranslated && (
@@ -963,7 +1023,8 @@ function App() {
     [bulk, B] = state(false),
     [selected, setSelected] = state([]),
     [count, N] = state(30),
-    [tab, H] = state("all");
+    [tab, H] = state("all"),
+    [lane, setLane] = state<"all" | "frontier" | "tips">("all");
   const search = useRef<HTMLInputElement>(null),
     epoch = useRef(0),
     drafts = useRef(new Map<number, any>()),
@@ -993,6 +1054,7 @@ function App() {
     setActive(null);
     setSelected([]);
     H("all");
+    setLane("all");
     N(30);
     window.scrollTo(0, 0);
   }
@@ -1002,6 +1064,7 @@ function App() {
     !src &&
     !cat &&
     !status &&
+    lane === "all" &&
     min == "0" &&
     sort == "hot" &&
     ["focus", "all"].includes(tab) &&
@@ -1284,6 +1347,18 @@ function App() {
         show = first.concat(ranked.filter((r) => !first.includes(r)));
       }
     }
+  }
+  const laneBase = show;
+  const laneCounts =
+    page === 0 || page === 1
+      ? {
+          all: laneBase.length,
+          frontier: laneBase.filter((x) => itemTrack(x) === "frontier").length,
+          tips: laneBase.filter((x) => itemTrack(x) === "tips").length,
+        }
+      : null;
+  if ((page === 0 || page === 1) && lane !== "all") {
+    show = laneBase.filter((x) => itemTrack(x) === lane);
   }
   let r = list.find((x) => x.id == active);
   useEffect(() => {
@@ -1706,6 +1781,36 @@ function App() {
                     </div>
                   </div>
                 </div>
+                {(page === 0 || page === 1) && laneCounts && tab !== "focus" && (
+                  <div
+                    className="lane-bar flex wrap"
+                    role="group"
+                    aria-label={L("双轨内容分类", "Dual-track content filter")}
+                  >
+                    {(
+                      [
+                        ["all", L("全部内容", "All"), laneCounts.all],
+                        ["frontier", L("AI 前沿资讯", "AI Frontier"), laneCounts.frontier],
+                        ["tips", L("大佬实用技巧", "Expert Tips"), laneCounts.tips],
+                      ] as const
+                    ).map(([k, label, n]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        data-lane={k}
+                        className={"lane-pill " + k + (lane === k ? " on" : "")}
+                        aria-pressed={lane === k}
+                        onClick={() => {
+                          setLane(k);
+                          N(30);
+                        }}
+                      >
+                        <span>{label}</span>
+                        <small>{num(n)}</small>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {filter && (
                   <div className="filters flex wrap">
                     <Select

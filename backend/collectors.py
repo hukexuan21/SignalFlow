@@ -17,6 +17,10 @@ FEEDS = {
     "Vercel": "https://vercel.com/atom",
     "OpenAI": "https://openai.com/news/rss.xml",
     "Cursor": "https://cursor.com/atom.xml",
+    "Simon Willison": "https://simonwillison.net/atom/everything/",
+    "One Useful Thing": "https://www.oneusefulthing.org/feed",
+    "Latent Space": "https://www.latent.space/feed",
+    "Lil'Log": "https://lilianweng.github.io/index.xml",
 }
 
 

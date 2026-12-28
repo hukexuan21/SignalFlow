@@ -69,6 +69,66 @@ header .push {
   color: var(--dim);
   line-height: 1.5;
 }
+.lane-bar {
+  gap: 8px;
+  margin: 2px 0 14px;
+}
+.lane-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--side);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.lane-pill:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+.lane-pill small {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.lane-pill.on {
+  color: var(--green);
+  border-color: var(--green);
+  background: var(--soft);
+}
+.lane-pill.frontier.on {
+  color: #60a5fa;
+  border-color: #60a5fa;
+  background: rgba(96, 165, 250, 0.12);
+}
+.lane-pill.tips.on {
+  color: var(--green);
+  border-color: var(--green);
+  background: var(--soft);
+}
+.track-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.track-badge.frontier {
+  color: #60a5fa;
+  background: rgba(96, 165, 250, 0.12);
+}
+.track-badge.tips {
+  color: var(--green);
+  background: var(--soft);
+}
 .language-choice { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .language-choice p { font-size: 13px; }
 .segmented {

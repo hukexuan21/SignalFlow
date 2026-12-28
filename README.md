@@ -32,6 +32,7 @@ Open [the reader](http://127.0.0.1:8765/). For other platforms, use the equivale
 
 ## Reading workflow
 
+- **Dual-track filtering (`AI Frontier` vs `Expert Tips`)**: Quickly switch between frontier releases/papers/repos and hands-on workflows, tutorials, prompts, and builder blogs (including Simon Willison, Ethan Mollick's One Useful Thing, Latent Space, and Lil'Log).
 - **One-click Chinese translation**: Global top-bar toggle (on by default in Chinese UI), per-card translate button, and reader original/translated switch. Keeps GitHub `owner/repo` names intact while translating English titles, summaries, and README cues, persisted in an isolated local SQLite cache (`data/translations-cache.sqlite3`).
 - Review today's locally collected picks. Discover shows the broader feed. Use Ctrl+K to search and J/K to navigate. Open a source link to verify the excerpt.
 - Save an article, write a note, set a review date and log the actual outcome. Export a filtered selection from Library or Practice.
