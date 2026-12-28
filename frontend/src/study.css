@@ -129,6 +129,56 @@ header .push {
   color: var(--green);
   background: var(--soft);
 }
+.source-filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  margin: -4px 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--side);
+}
+.source-subbar {
+  gap: 6px;
+  align-items: center;
+}
+.source-sublabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dim);
+  min-width: 52px;
+  flex-shrink: 0;
+}
+.src-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.src-chip:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+.src-chip small {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  opacity: 0.75;
+}
+.src-chip.on {
+  color: var(--green);
+  border-color: var(--green);
+  background: var(--soft);
+  font-weight: 600;
+}
 .language-choice { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .language-choice p { font-size: 13px; }
 .segmented {

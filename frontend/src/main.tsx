@@ -74,6 +74,7 @@ import {
 } from "./translate";
 import { CloudSync } from "./cloud";
 import { StudyTracks, ReviewPlan } from "./study";
+import { PaperStudio } from "./papers";
 import { FocusHeader, FocusCheck, useFocusPlan, shortlist } from "./focus";
 import { References } from "./references";
 import {
@@ -117,6 +118,7 @@ export const names = () =>
       "云端同步",
       "学习专题",
       "复习计划",
+      "论文拆解",
     ],
     [
       "Overview",
@@ -134,6 +136,7 @@ export const names = () =>
       "Cloud sync",
       "Study tracks",
       "Review plan",
+      "Paper Studio",
     ],
   );
 const icons = [
@@ -152,6 +155,7 @@ const icons = [
   CloudDownload,
   GraduationCap,
   CalendarClock,
+  Sparkles,
 ];
 export const states = () =>
   Object.fromEntries(
@@ -462,11 +466,14 @@ export function Empty({ text = L("这里暂无内容", "Nothing here yet") }) {
     </div>
   );
 }
-const TIPS_SOURCES = new Set([
+const EXPERT_BLOG_SOURCES = new Set([
   "Simon Willison",
   "One Useful Thing",
   "Latent Space",
   "Lil'Log",
+]);
+const TIPS_SOURCES = new Set([
+  ...EXPERT_BLOG_SOURCES,
   "DEV Community",
   "DEV · Agents",
 ]);
@@ -479,6 +486,35 @@ const TIPS_TITLE_PATTERN =
   /\b(how to|tips?|tricks?|guide|tutorial|playbook|prompt(?:s|ing)?|cheatsheet|best practices?|lessons? learned|walkthrough|hands-on|cookbook|step-by-step|claude\.md|cursor rules?)\b|技巧|教程|实战|指南|提示词|避坑|方法论|踩坑|手把手|保姆级|拆解/i;
 const TIPS_BODY_PATTERN =
   /\b(how to|tips?|tricks?|guide|tutorial|playbook|workflow|prompt(?:s|ing)?|cheatsheet|best practices?|lessons? learned|walkthrough|hands-on|cookbook|step-by-step)\b|技巧|教程|实战|指南|工作流|提示词|避坑|方法论|踩坑|手把手|保姆级|拆解/i;
+
+export type SourceGroupKey =
+  | "official"
+  | "expert"
+  | "github"
+  | "community"
+  | "papers"
+  | "external";
+
+export function sourceGroup(r: any): SourceGroupKey {
+  if (!r) return "official";
+  const raw = String(r.source || "");
+  const clean = raw.replace(/^↳\s*/, "");
+  if (r.kind === "manual" || raw.startsWith("↳")) return "external";
+  if (EXPERT_BLOG_SOURCES.has(clean)) return "expert";
+  if (r.kind === "github") return "github";
+  if (r.kind === "arxiv") return "papers";
+  if (r.kind === "dev" || r.kind === "hn") return "community";
+  return "official";
+}
+
+export const sourceGroupLabels = (): Record<SourceGroupKey, string> => ({
+  official: L("大厂官博", "Official Blogs"),
+  expert: L("大佬博客", "Expert Blogs"),
+  github: L("GitHub 开源", "GitHub Repos"),
+  community: L("社区讨论", "Community"),
+  papers: L("学术论文", "Papers"),
+  external: L("外部导入", "Imported / X"),
+});
 
 export function itemTrack(r: any): "frontier" | "tips" {
   if (!r) return "frontier";
@@ -692,6 +728,11 @@ function Right({ ctx }) {
           <span className="push">
             {d.counts?.due ?? "–"} {L("待复习", "due")}
           </span>
+        </button>
+        <button className="flex review-link" onClick={() => goto(15)}>
+          <Sparkles />
+          {L("论文拆解生图", "Paper Studio")}
+          <span className="push">{L("X 选题", "X Studio")}</span>
         </button>
       </section>
       <section>
@@ -1024,7 +1065,8 @@ function App() {
     [selected, setSelected] = state([]),
     [count, N] = state(30),
     [tab, H] = state("all"),
-    [lane, setLane] = state<"all" | "frontier" | "tips">("all");
+    [lane, setLane] = state<"all" | "frontier" | "tips">("all"),
+    [srcGroup, setSrcGroup] = state<"" | SourceGroupKey>("");
   const search = useRef<HTMLInputElement>(null),
     epoch = useRef(0),
     drafts = useRef(new Map<number, any>()),
@@ -1055,6 +1097,7 @@ function App() {
     setSelected([]);
     H("all");
     setLane("all");
+    setSrcGroup("");
     N(30);
     window.scrollTo(0, 0);
   }
@@ -1062,6 +1105,7 @@ function App() {
     page == 0 &&
     !filter &&
     !src &&
+    !srcGroup &&
     !cat &&
     !status &&
     lane === "all" &&
@@ -1069,7 +1113,7 @@ function App() {
     sort == "hot" &&
     ["focus", "all"].includes(tab) &&
     count <= 30;
-  const compact = home || [6, 10, 11, 12, 13, 14].includes(page);
+  const compact = home || [6, 10, 11, 12, 13, 14, 15].includes(page);
   async function refresh() {
     if (latest.current !== refresh) return latest.current();
     let n = ++epoch.current;
@@ -1217,7 +1261,6 @@ function App() {
     blocked = [];
   let show = list.filter(
     (r) =>
-      (!src || src == r.source) &&
       (!cat || cat == r.category) &&
       +min <= r.score &&
       (!status || (status == "saved" ? r.saved : r.state == status)) &&
@@ -1357,9 +1400,48 @@ function App() {
           tips: laneBase.filter((x) => itemTrack(x) === "tips").length,
         }
       : null;
-  if ((page === 0 || page === 1) && lane !== "all") {
-    show = laneBase.filter((x) => itemTrack(x) === lane);
+  let lanePool =
+    (page === 0 || page === 1) && lane !== "all"
+      ? laneBase.filter((x) => itemTrack(x) === lane)
+      : laneBase;
+  const groupCounts: Array<[SourceGroupKey, number]> =
+    page === 0 || page === 1
+      ? (
+          [
+            "official",
+            "expert",
+            "github",
+            "community",
+            "papers",
+            "external",
+          ] as SourceGroupKey[]
+        )
+          .map(
+            (g): [SourceGroupKey, number] => [
+              g,
+              lanePool.filter((x) => sourceGroup(x) === g).length,
+            ],
+          )
+          .filter(([, n]) => n > 0)
+      : [];
+  const groupFilteredPool =
+    (page === 0 || page === 1) && srcGroup
+      ? lanePool.filter((x) => sourceGroup(x) === srcGroup)
+      : lanePool;
+  const sourceCountsMap: Record<string, number> = {};
+  if (page === 0 || page === 1) {
+    for (const x of groupFilteredPool) {
+      const k = String(x.source || "");
+      sourceCountsMap[k] = (sourceCountsMap[k] || 0) + 1;
+    }
   }
+  const sourceCounts: Array<[string, number]> = Object.entries(
+    sourceCountsMap,
+  ).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  show =
+    page === 0 || page === 1
+      ? groupFilteredPool.filter((x) => !src || x.source === src)
+      : show.filter((x) => !src || x.source === src);
   let r = list.find((x) => x.id == active);
   useEffect(() => {
     function key(e) {
@@ -1667,6 +1749,7 @@ function App() {
             {page == 12 && <CloudSync ctx={ctx} />}
             {page == 13 && <StudyTracks ctx={ctx} />}
             {page == 14 && <ReviewPlan ctx={ctx} />}
+            {page == 15 && <PaperStudio ctx={ctx} />}
             {page == 6 && <Importer ctx={ctx} />}
             {page == 3 && d.statsReady && <Events ctx={ctx} />}
             {page == 5 && d.statsReady && <People ctx={ctx} />}
@@ -1802,6 +1885,8 @@ function App() {
                         aria-pressed={lane === k}
                         onClick={() => {
                           setLane(k);
+                          setSrcGroup("");
+                          S("");
                           N(30);
                         }}
                       >
@@ -1811,6 +1896,96 @@ function App() {
                     ))}
                   </div>
                 )}
+                {(page === 0 || page === 1) &&
+                  laneCounts &&
+                  tab !== "focus" &&
+                  (groupCounts.length > 1 || sourceCounts.length > 1) && (
+                    <div
+                      className="source-filter-panel"
+                      aria-label={L("按来源分类", "Filter by source")}
+                    >
+                      {groupCounts.length > 1 && (
+                        <div className="source-subbar flex wrap">
+                          <span className="source-sublabel">
+                            {L("来源分类", "Source type")}
+                          </span>
+                          <button
+                            type="button"
+                            data-source-group=""
+                            className={"src-chip" + (!srcGroup ? " on" : "")}
+                            aria-pressed={!srcGroup}
+                            onClick={() => {
+                              setSrcGroup("");
+                              S("");
+                              N(30);
+                            }}
+                          >
+                            {L("全部类型", "All types")}
+                            <small>{num(lanePool.length)}</small>
+                          </button>
+                          {groupCounts.map(([g, n]) => (
+                            <button
+                              key={g}
+                              type="button"
+                              data-source-group={g}
+                              className={
+                                "src-chip group-" +
+                                g +
+                                (srcGroup === g ? " on" : "")
+                              }
+                              aria-pressed={srcGroup === g}
+                              onClick={() => {
+                                setSrcGroup(srcGroup === g ? "" : g);
+                                S("");
+                                N(30);
+                              }}
+                            >
+                              {sourceGroupLabels()[g]}
+                              <small>{num(n)}</small>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {sourceCounts.length > 1 && (
+                        <div className="source-subbar flex wrap">
+                          <span className="source-sublabel">
+                            {L("具体来源", "Source")}
+                          </span>
+                          <button
+                            type="button"
+                            data-source=""
+                            className={"src-chip" + (!src ? " on" : "")}
+                            aria-pressed={!src}
+                            onClick={() => {
+                              S("");
+                              N(30);
+                            }}
+                          >
+                            {L("全部来源", "All sources")}
+                            <small>{num(groupFilteredPool.length)}</small>
+                          </button>
+                          {sourceCounts.map(([name, n]) => (
+                            <button
+                              key={name}
+                              type="button"
+                              data-source={name}
+                              className={
+                                "src-chip" + (src === name ? " on" : "")
+                              }
+                              aria-pressed={src === name}
+                              onClick={() => {
+                                S(src === name ? "" : name);
+                                N(30);
+                              }}
+                            >
+                              {name}
+                              <small>{num(n)}</small>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 {filter && (
                   <div className="filters flex wrap">
                     <Select
