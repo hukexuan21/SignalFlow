@@ -1,0 +1,142 @@
+[
+  {
+    "name": "GitHub",
+    "kind": "github",
+    "config": "topic:ai stars:>100",
+    "url": "https://api.github.com/search/repositories?q=topic%3Aai%20stars%3A%3E100&sort=stars&per_page=20",
+    "enabled": true
+  },
+  {
+    "name": "Hacker News",
+    "kind": "hn",
+    "config": "top",
+    "url": "https://hacker-news.firebaseio.com/v0/topstories.json",
+    "enabled": true
+  },
+  {
+    "name": "DEV Community",
+    "kind": "dev",
+    "config": "ai",
+    "url": "https://dev.to/api/articles?tag=ai&per_page=18",
+    "enabled": true
+  },
+  {
+    "name": "arXiv",
+    "kind": "arxiv",
+    "config": "cat:cs.AI",
+    "url": "https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=12",
+    "enabled": true
+  },
+  {
+    "name": "GitHub Blog",
+    "kind": "rss",
+    "config": "https://github.blog/feed/",
+    "url": "https://blog.github.com/feed/",
+    "enabled": true
+  },
+  {
+    "name": "Hugging Face",
+    "kind": "rss",
+    "config": "https://huggingface.co/blog/feed.xml",
+    "url": "https://huggingface.co/blog/feed.xml",
+    "enabled": true
+  },
+  {
+    "name": "Cloudflare",
+    "kind": "rss",
+    "config": "https://blog.cloudflare.com/rss/",
+    "url": "https://blog.cloudflare.com/rss/",
+    "enabled": true
+  },
+  {
+    "name": "Microsoft Research",
+    "kind": "rss",
+    "config": "https://www.microsoft.com/en-us/research/feed/",
+    "url": "https://www.microsoft.com/en-us/research/feed/",
+    "enabled": true
+  },
+  {
+    "name": "DeepMind",
+    "kind": "rss",
+    "config": "https://deepmind.google/blog/rss.xml",
+    "url": "https://deepmind.google/blog/rss.xml",
+    "enabled": true
+  },
+  {
+    "name": "Google Developers",
+    "kind": "rss",
+    "config": "https://developers.googleblog.com/feeds/posts/default",
+    "url": "https://developers.googleblog.com/feeds/posts/default/",
+    "enabled": true
+  },
+  {
+    "name": "LangChain",
+    "kind": "rss",
+    "config": "https://www.langchain.com/blog/rss.xml",
+    "url": "https://www.langchain.com/blog/rss.xml",
+    "enabled": false
+  },
+  {
+    "name": "Vercel",
+    "kind": "rss",
+    "config": "https://vercel.com/atom",
+    "url": "https://vercel.com/atom",
+    "enabled": true
+  },
+  {
+    "name": "OpenAI",
+    "kind": "rss",
+    "config": "https://openai.com/news/rss.xml",
+    "url": "https://openai.com/news/rss.xml",
+    "enabled": false
+  },
+  {
+    "name": "Cursor",
+    "kind": "rss",
+    "config": "https://cursor.com/atom.xml",
+    "url": "https://cursor.com/atom.xml",
+    "enabled": true
+  },
+  {
+    "name": "Anthropic · Python SDK",
+    "kind": "github",
+    "config": "release:anthropics/anthropic-sdk-python",
+    "url": "https://api.github.com/repos/anthropics/anthropic-sdk-python/releases?per_page=8",
+    "enabled": true
+  },
+  {
+    "name": "xAI · Python SDK",
+    "kind": "github",
+    "config": "release:xai-org/xai-sdk-python",
+    "url": "https://api.github.com/repos/xai-org/xai-sdk-python/releases?per_page=8",
+    "enabled": true
+  },
+  {
+    "name": "DeepSeek · V3",
+    "kind": "github",
+    "config": "repo:deepseek-ai/DeepSeek-V3",
+    "url": "https://api.github.com/repos/deepseek-ai/DeepSeek-V3",
+    "enabled": false
+  },
+  {
+    "name": "DeepSeek · GitHub",
+    "kind": "github",
+    "config": "active:org:deepseek-ai",
+    "url": "https://api.github.com/search/repositories?q=org%3Adeepseek-ai&sort=updated&per_page=20",
+    "enabled": true
+  },
+  {
+    "name": "Anthropic · GitHub",
+    "kind": "github",
+    "config": "active:org:anthropics",
+    "url": "https://api.github.com/search/repositories?q=org%3Aanthropics&sort=updated&per_page=20",
+    "enabled": true
+  },
+  {
+    "name": "xAI · GitHub",
+    "kind": "github",
+    "config": "active:org:xai-org",
+    "url": "https://api.github.com/search/repositories?q=org%3Axai-org&sort=updated&per_page=20",
+    "enabled": true
+  }
+]

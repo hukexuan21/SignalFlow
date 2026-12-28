@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SignalFlow Agent Record v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "source",
+    "platform",
+    "title",
+    "original_url",
+    "collected_by"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "original_url": {
+      "type": "string",
+      "pattern": "^https?://",
+      "maxLength": 3000
+    },
+    "engagement": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+      }
+    },
+    "source": {
+      "type": "string",
+      "maxLength": 400,
+      "minLength": 1
+    },
+    "platform": {
+      "type": "string",
+      "maxLength": 400,
+      "minLength": 1
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 400,
+      "minLength": 0
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 400,
+      "minLength": 1
+    },
+    "published_at": {
+      "type": "string",
+      "maxLength": 400,
+      "minLength": 0,
+      "pattern": "^$|^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d(:\\d\\d(\\.\\d+)?)?(Z|[+-]\\d\\d:\\d\\d)$"
+    },
+    "collected_at": {
+      "type": "string",
+      "maxLength": 400,
+      "minLength": 0,
+      "pattern": "^$|^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d(:\\d\\d(\\.\\d+)?)?(Z|[+-]\\d\\d:\\d\\d)$"
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 12000,
+      "minLength": 0
+    },
+    "language": {
+      "type": "string",
+      "maxLength": 400,
+      "minLength": 0
+    },
+    "collected_by": {
+      "type": "string",
+      "maxLength": 400,
+      "minLength": 1
+    },
+    "verification_status": {
+      "type": "string",
+      "maxLength": 400,
+      "minLength": 0
+    },
+    "key_points": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "string",
+        "maxLength": 1500
+      }
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "string",
+        "maxLength": 1500
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "string",
+        "maxLength": 1500
+      }
+    }
+  }
+}

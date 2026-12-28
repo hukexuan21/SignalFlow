@@ -1,0 +1,17 @@
+**
+!backend/
+!backend/*.py
+!backend/migrations/
+!backend/migrations/*.sql
+!requirements.lock
+!integrations/
+!integrations/agent.schema.json
+!integrations/cloud-sources.json
+!frontend/
+!frontend/package*.json
+!frontend/index.html
+!frontend/tsconfig.json
+!frontend/src/
+!frontend/src/*
+!frontend/public/
+!frontend/public/*

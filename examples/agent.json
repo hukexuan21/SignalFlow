@@ -1,0 +1,22 @@
+[
+  {
+    "schema_version": "1.0",
+    "source": "Fixture only",
+    "platform": "Example",
+    "title": "Offline test record",
+    "original_url": "https://example.org/fixture-1",
+    "author": "Test author",
+    "summary": "Synthetic test data for an isolated database.",
+    "key_points": [
+      "Fixture"
+    ],
+    "evidence": [],
+    "engagement": {},
+    "tags": [
+      "test"
+    ],
+    "language": "en",
+    "collected_by": "Test",
+    "verification_status": "unverified"
+  }
+]
