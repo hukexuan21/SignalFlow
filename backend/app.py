@@ -12,6 +12,7 @@ from .imports import watch
 from . import cloud
 from .study import router as study_router
 from .translate import router as translate_router
+from .papers import router as papers_router
 
 stop = threading.Event()
 
@@ -75,7 +76,7 @@ async def guard(request: Request, call_next):
     response.headers.update(
         {
             "X-Content-Type-Options": "nosniff",
-            "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+            "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
             "Referrer-Policy": "no-referrer",
             "Cache-Control": "no-store",
         }
@@ -495,6 +496,7 @@ def schedule():
 app.include_router(router)
 app.include_router(study_router)
 app.include_router(translate_router)
+app.include_router(papers_router)
 app.mount(
     "/",
     StaticFiles(directory=ROOT / "frontend/dist-v03", html=True, check_dir=False),

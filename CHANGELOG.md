@@ -1,5 +1,12 @@
 # Unreleased · Local draft
 
+## 0.3.0 • 2026-12-28 Paper Studio (论文拆解与生图工坊)
+
+- 新增「论文拆解 / Paper Studio」模块（`backend/papers.py`、`frontend/src/papers.tsx`）：自动筛选本地库中的 arXiv 与大厂研究院论文，计算可解释的 X 爆款潜力评分（含量化数据、反常识信号、热门赛道与一手背书）。
+- 支持一键按分类（`cs.AI` / `cs.CL` / `cs.LG` / `cs.CV` / `cs.HC` / Agent / Reasoning）或 arXiv 链接/编号补充抓取最新论文入库；自动调用本地中文翻译缓存完成 4 段式结构化拆解。
+- 内置纯本地高清 Canvas 信息图生图引擎（4 套风格：黑金科技 / 瑞士杂志 / 手绘白板 / 蓝图架构 × 3 种画幅：16:9 / 4:5 / 5:2 X长文封面），支持实时编辑文字、一键复制 PNG / 下载高清图、生成 3 种 X 文案草稿与 3 套 AI 生图 Prompt，并可持久化草稿至本地 SQLite `analyses` 表（严禁自动发帖）。
+- Added the local-first Paper Studio module (`backend/papers.py`, `frontend/src/papers.tsx`) for filtering scraped arXiv/lab papers, scoring X virality potential, grabbing new arXiv papers on demand, rendering HD Canvas infographic cards (4 themes × 3 aspect ratios), and generating editable X post drafts and AI image prompts.
+
 ## 0.3.0 • 2026-12-28 reader recovery draft
 
 - Windows 启动器检查网页资源、等待本机库就绪并复用已有服务。后台服务可在启动窗口退出后继续运行。新增断线指引和重连，统计或 Drive 未就绪时仍可阅读本地资讯。
