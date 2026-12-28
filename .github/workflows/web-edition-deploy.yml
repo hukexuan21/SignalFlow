@@ -1,0 +1,163 @@
+name: SignalFlow Web Edition — Sync & Deploy
+
+on:
+  schedule:
+    # Every 3 hours at :17 (UTC) to avoid top-of-hour API & runner peaks
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      skip_translate:
+        description: "Skip fresh translation calls (use cached translations only)"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: signalflow-web-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  sync-build-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_EDITION: web
+      VITE_SITE_URL: ${{ vars.SF_SITE_URL || 'https://signalflow.pages.dev' }}
+      VITE_CF_ANALYTICS_TOKEN: ${{ vars.SF_CF_ANALYTICS_TOKEN || '' }}
+      CF_PAGES_PROJECT: ${{ vars.SF_CF_PAGES_PROJECT || 'signalflow' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements.lock
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Python dependencies
+        run: python -m pip install --no-cache-dir -r requirements.lock
+
+      - name: Restore incremental feed & translation cache
+        uses: actions/cache@v4
+        with:
+          path: public-cache
+          key: signalflow-public-cache-${{ github.run_id }}
+          restore-keys: |
+            signalflow-public-cache-
+
+      - name: Collect public sources, score, translate & build static JSON
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ARGS=(
+            --out-dir frontend/public-web
+            --cache-dir public-cache
+            --site-url "$VITE_SITE_URL"
+            --previous-feed-url "${VITE_SITE_URL}/data/feed.json"
+          )
+          if [ "${{ inputs.skip_translate }}" = "true" ]; then
+            ARGS+=(--skip-translate)
+          fi
+          python -B scripts/build_public_feed.py "${ARGS[@]}"
+
+      - name: Install frontend dependencies & build Web Edition
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:web
+
+      - name: Security, privacy & localhost-leak scan on dist-web
+        run: python -B scripts/scan_web_dist.py frontend/dist-web
+
+      - name: Deploy to Cloudflare Pages
+        id: deploy
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy frontend/dist-web --project-name=${{ env.CF_PAGES_PROJECT }} --branch=main
+
+      - name: Notice when Cloudflare secrets are not configured yet
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' || secrets.CLOUDFLARE_ACCOUNT_ID == '' }}
+        run: |
+          echo "Cloudflare Pages secrets (CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID) not configured; skipping live deploy."
+
+      - name: Upload run report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-sync-report-${{ github.run_number }}
+          path: frontend/public-web/run-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Write job summary
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          p = pathlib.Path("frontend/public-web/run-report.json")
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if not summary or not p.exists():
+              raise SystemExit(0)
+          r = json.loads(p.read_text("utf-8"))
+          lines = [
+              "### SignalFlow Web Edition Sync Report",
+              f"- **Status**: `{r.get('status')}`",
+              f"- **Timestamp (BJ)**: `{r.get('ts')}`",
+              f"- **Healthy Sources**: `{r.get('ok_sources')}/{r.get('total_sources')}`",
+              f"- **Published Items**: `{r.get('total_items', r.get('candidate_items', 0))}` (new: `{r.get('added_this_run', 0)}`)",
+              f"- **Events**: `{r.get('events', 0)}`",
+              f"- **Translations**: `{r.get('translation', {})}`",
+          ]
+          if r.get("quality_errors"):
+              lines.append(f"- **Quality Gate Errors (Rollback Preserved)**: `{r['quality_errors']}`")
+          with open(summary, "a", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          PY
+
+      - name: Alert on workflow failure (deduplicated GitHub Issue)
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = "[SignalFlow Web] Automated sync/deploy failure alert";
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              per_page: 20,
+            });
+            const existing = issues.find((i) => i.title === title);
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = `Automated SignalFlow Web Edition sync or quality gate failed.\n\n- Run: ${runUrl}\n- Previous live deployment remains intact (rollback protection enabled).`;
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+              });
+            }

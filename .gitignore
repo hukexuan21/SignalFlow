@@ -12,6 +12,13 @@ data/
 node_modules/
 dist/
 dist-v03/
+dist-web/
+public-cache/
+frontend/public-web/data/
+frontend/public-web/run-report.json
+frontend/public-web/seo-snippet.html
+frontend/public-web/sitemap.xml
+frontend/public-web/robots.txt
 __pycache__/
 *.pyc
 .cache/

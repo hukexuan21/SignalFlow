@@ -52,8 +52,27 @@ import {
   CloudDownload,
   GraduationCap,
   CalendarClock,
+  Share2,
+  Link2,
+  Info,
+  Globe,
 } from "lucide-react";
 import "./style.css";
+import { BRAND, IS_WEB } from "./edition";
+import {
+  copyText,
+  itemShareUrl,
+  parseInitialRoute,
+  shareToXUrl,
+  syncWebHistory,
+  webApplyChange,
+  webLoadOverview,
+} from "./webData";
+import {
+  WebAboutPage,
+  WebBrandPromoCard,
+  WebLibraryTools,
+} from "./webAbout";
 import {
   L,
   en,
@@ -119,6 +138,7 @@ export const names = () =>
       "学习专题",
       "复习计划",
       "论文拆解",
+      "关于本站",
     ],
     [
       "Overview",
@@ -137,6 +157,7 @@ export const names = () =>
       "Study tracks",
       "Review plan",
       "Paper Studio",
+      "About",
     ],
   );
 const icons = [
@@ -156,6 +177,7 @@ const icons = [
   GraduationCap,
   CalendarClock,
   Sparkles,
+  Info,
 ];
 export const states = () =>
   Object.fromEntries(
@@ -246,6 +268,14 @@ function age(t) {
             : t.slice(0, 10);
 }
 export async function api(path: string, body?: any, signal?: AbortSignal) {
+  if (IS_WEB) {
+    throw Error(
+      L(
+        "公网静态版不开放后端写入接口。",
+        "Backend API is disabled in the static web edition.",
+      ),
+    );
+  }
   const isRead = body === undefined;
   const request = new AbortController();
   const abort = () => request.abort();
@@ -419,6 +449,7 @@ function HeroStrip({
     weekday: "long",
     timeZone: "Asia/Shanghai",
   });
+  const updatedTime = ts ? String(ts).replace("T", " ").slice(5, 16) : "";
 
   return (
     <section className="xf-hero">
@@ -428,6 +459,14 @@ function HeroStrip({
           <h1 className="xf-hero-h1">{pageName}</h1>
           <span>·</span>
           <span>{dateLabel}</span>
+          {updatedTime && (
+            <>
+              <span>·</span>
+              <span className="xf-updated-pill" title={String(ts)}>
+                {L(`最近更新 ${updatedTime}`, `Updated ${updatedTime}`)}
+              </span>
+            </>
+          )}
           {todayCount != null && (
             <>
               <span>·</span>
@@ -445,10 +484,15 @@ function HeroStrip({
         </div>
         <div className="xf-hero-sub">
           <span>
-            {L(
-              `已收录 ${num(total)} 条本地情报 · 可解释评分 · 一键中文译文`,
-              `${num(total)} local signals · Explainable ranking · Built-in translation`,
-            )}
+            {IS_WEB
+              ? L(
+                  `收录 ${num(total)} 条公开信号 · 每 3 小时自动同步 · 可解释评分与双语速览`,
+                  `${num(total)} public signals · 3h auto-sync · Explainable ranking & bilingual view`,
+                )
+              : L(
+                  `已收录 ${num(total)} 条本地情报 · 可解释评分 · 一键中文译文`,
+                  `${num(total)} local signals · Explainable ranking · Built-in translation`,
+                )}
           </span>
           <button
             type="button"
@@ -873,56 +917,65 @@ function Right({ ctx }) {
         </div>
       </section>
 
-      <section className="xf-promo-card">
-        <div className="xf-promo-inner">
-          <div className="xf-promo-kicker">
-            <Sparkles size={12} />
-            {L("创作与学习工坊", "Creator & Study Studio")}
+      {IS_WEB ? (
+        <WebBrandPromoCard
+          goto={goto}
+          total={d.total}
+          okSources={n}
+          totalSources={ss.length}
+        />
+      ) : (
+        <section className="xf-promo-card">
+          <div className="xf-promo-inner">
+            <div className="xf-promo-kicker">
+              <Sparkles size={12} />
+              {L("创作与学习工坊", "Creator & Study Studio")}
+            </div>
+            <h3>{L("论文拆解 · 选题生图", "Paper & Study Studio")}</h3>
+            <p>
+              {L(
+                "一键把前沿论文拆解成 X 爆款草稿与高清信息卡，同步沉淀你的个人复习计划。",
+                "Turn frontier papers into X drafts & HD cards, and keep your spaced review plan on track.",
+              )}
+            </p>
+            <div className="xf-promo-actions">
+              <button
+                type="button"
+                className="xf-promo-btn"
+                onClick={() => goto(15)}
+              >
+                <Sparkles />
+                <span>{L("进入论文拆解工坊", "Open Paper Studio")}</span>
+                <span className="push">X Studio →</span>
+              </button>
+              <button
+                type="button"
+                className="xf-promo-btn"
+                onClick={() => goto(13)}
+              >
+                <GraduationCap />
+                <span>{L("学习专题", "Study tracks")}</span>
+                <span className="push">{L("5 条路线", "5 tracks")}</span>
+              </button>
+              <button
+                type="button"
+                className="xf-promo-btn"
+                onClick={() => goto(14)}
+              >
+                <CalendarClock />
+                <span>{L("复习计划", "Review plan")}</span>
+                <span className="push">
+                  {d.counts?.due ?? "–"} {L("待复习", "due")}
+                </span>
+              </button>
+            </div>
           </div>
-          <h3>{L("论文拆解 · 选题生图", "Paper & Study Studio")}</h3>
-          <p>
-            {L(
-              "一键把前沿论文拆解成 X 爆款草稿与高清信息卡，同步沉淀你的个人复习计划。",
-              "Turn frontier papers into X drafts & HD cards, and keep your spaced review plan on track.",
-            )}
-          </p>
-          <div className="xf-promo-actions">
-            <button
-              type="button"
-              className="xf-promo-btn"
-              onClick={() => goto(15)}
-            >
-              <Sparkles />
-              <span>{L("进入论文拆解工坊", "Open Paper Studio")}</span>
-              <span className="push">X Studio →</span>
-            </button>
-            <button
-              type="button"
-              className="xf-promo-btn"
-              onClick={() => goto(13)}
-            >
-              <GraduationCap />
-              <span>{L("学习专题", "Study tracks")}</span>
-              <span className="push">{L("5 条路线", "5 tracks")}</span>
-            </button>
-            <button
-              type="button"
-              className="xf-promo-btn"
-              onClick={() => goto(14)}
-            >
-              <CalendarClock />
-              <span>{L("复习计划", "Review plan")}</span>
-              <span className="push">
-                {d.counts?.due ?? "–"} {L("待复习", "due")}
-              </span>
-            </button>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {d.events.length > 0 && (
         <section className="xf-side-card">
-          {head(<Orbit />, L("发展中的事件", "Developing events"), 3)}
+          {head(<Orbit />, L("热门事件", "Trending events"), 3)}
           {d.events.slice(0, 4).map((g, idx) => (
             <button
               className="xf-event-row"
@@ -939,7 +992,13 @@ function Right({ ctx }) {
       )}
 
       <section className="xf-side-card">
-        {head(<Activity />, L("本地采集状态", "Local sources"), 10)}
+        {head(
+          <Activity />,
+          IS_WEB
+            ? L("公开信源健康度", "Source health")
+            : L("本地采集状态", "Local sources"),
+          IS_WEB ? 16 : 10,
+        )}
         <div className="flex health">
           <span className={"dot " + (n < ss.length ? "attention" : "")} />
           {d.busy ? L("采集中", "Syncing") : L("运行正常", "Healthy")}{" "}
@@ -960,22 +1019,25 @@ function Right({ ctx }) {
           ))}
         </div>
         <div className="flex muted">
-          {L("上次采集", "Last run")} {age(d.synced)}{" "}
-          {ss.length > n && (
+          {IS_WEB ? L("最近更新", "Updated") : L("上次采集", "Last run")}{" "}
+          {age(d.synced)}{" "}
+          {!IS_WEB && ss.length > n && (
             <button className="push amber" onClick={() => goto(10)}>
               {ss.length - n} {L("待检查", "to check")}
             </button>
           )}
         </div>
-        <DriveSummary
-          drive={d.drive}
-          at={d.ts}
-          goto={goto}
-          online={!ctx.offline}
-        />
+        {!IS_WEB && (
+          <DriveSummary
+            drive={d.drive}
+            at={d.ts}
+            goto={goto}
+            online={!ctx.offline}
+          />
+        )}
       </section>
 
-      {pending.length > 0 && (
+      {!IS_WEB && pending.length > 0 && (
         <section className="xf-side-card">
           {head(
             <Inbox />,
@@ -1047,11 +1109,12 @@ export function Panel({ title, close, children }: any) {
   );
 }
 function Detail({ ctx, initial, itemId }) {
-  let { setActive, change, d } = ctx;
+  let { setActive, change, d, toast } = ctx;
   let [detail, set] = state<any>(null),
     [failure, fail] = state(""),
     [retry, tryAgain] = state(0);
   useEffect(() => {
+    if (IS_WEB) return;
     const request = new AbortController();
     api("items/" + itemId, undefined, request.signal)
       .then((data) => {
@@ -1065,7 +1128,7 @@ function Detail({ ctx, initial, itemId }) {
       });
     return () => request.abort();
   }, [itemId, d, retry]);
-  const r = detail?.item || initial;
+  const r = detail?.item || initial || d?.items?.find((x) => x.id === itemId);
   const tr = useTranslatedItem(r);
   const trState = useTranslateState();
   return (
@@ -1078,13 +1141,17 @@ function Detail({ ctx, initial, itemId }) {
           </button>
         </p>
       )}
-      {tr.active && trState.error && (
+      {!IS_WEB && tr.active && trState.error && (
         <p className="warning-row" role="alert">
           {trState.error}
         </p>
       )}
       {!r && !failure && (
-        <p role="status">{L("正在打开文章…", "Opening article…")}</p>
+        <p role="status">
+          {IS_WEB
+            ? L("未找到该条目，可能已过期或被归档。", "Signal not found or archived.")
+            : L("正在打开文章…", "Opening article…")}
+        </p>
       )}
       {r && (
         <>
@@ -1104,7 +1171,7 @@ function Detail({ ctx, initial, itemId }) {
           <p className="muted">
             {r.author || missing()} · {catsFor(r)}
           </p>
-          <div className="flex wrap">
+          <div className="flex wrap xf-share-row">
             <a
               href={r.url}
               target="_blank"
@@ -1116,17 +1183,44 @@ function Detail({ ctx, initial, itemId }) {
             </a>
             <DetailTranslateButton item={r} />
             <button
+              type="button"
               className="btn"
               onClick={() => change([r.id], { saved: !r.saved })}
             >
               <Bookmark />
               {r.saved ? L("已收藏", "Saved") : L("收藏", "Save")}
             </button>
-            <Select
-              value={r.state}
-              options={states()}
-              onChange={(state) => change([r.id], { state })}
-            />
+            <button
+              type="button"
+              className="btn"
+              onClick={async () => {
+                const ok = await copyText(itemShareUrl(r));
+                toast(
+                  ok
+                    ? L("已复制分享链接", "Share link copied")
+                    : L("复制失败，请手动复制地址栏", "Copy failed"),
+                );
+              }}
+            >
+              <Link2 />
+              {L("复制链接", "Copy link")}
+            </button>
+            <a
+              className="btn"
+              href={shareToXUrl(r, tr.title)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Share2 />
+              {L("分享到 X", "Share on X")}
+            </a>
+            {!IS_WEB && (
+              <Select
+                value={r.state}
+                options={states()}
+                onChange={(state) => change([r.id], { state })}
+              />
+            )}
           </div>
           <p className="prose">
             {r.summary
@@ -1143,6 +1237,32 @@ function Detail({ ctx, initial, itemId }) {
               Hacker News ↗
             </a>
           )}
+          {IS_WEB && r.kind === "github" && r.info?.stars != null && (
+            <div className="xf-web-repo-box pairs">
+              <div>
+                <span>Stars</span>
+                <b>{num(r.info.stars)}</b>
+              </div>
+              {r.info.forks != null && (
+                <div>
+                  <span>Forks</span>
+                  <b>{num(r.info.forks)}</b>
+                </div>
+              )}
+              {r.info.lang && (
+                <div>
+                  <span>{L("语言", "Language")}</span>
+                  <b>{r.info.lang}</b>
+                </div>
+              )}
+              {r.info.license && (
+                <div>
+                  <span>License</span>
+                  <b>{r.info.license}</b>
+                </div>
+              )}
+            </div>
+          )}
           <p className="muted">{r.tags}</p>
           {r.info.repeat && (
             <p className="amber">
@@ -1152,26 +1272,27 @@ function Detail({ ctx, initial, itemId }) {
               )}
             </p>
           )}
-          {detail && <References row={r} refs={detail.refs} />}
-          <RepoInfo ctx={ctx} r={r} detail={detail} />
-          <Analysis r={r} ctx={ctx} detail={detail} />
-          {detail?.agent_records
-            ?.filter(
-              (x) =>
-                !r.info.agent ||
-                JSON.stringify(JSON.parse(x.payload)) !==
-                  JSON.stringify(r.info.agent),
-            )
-            .map((x, i) => (
-              <details key={i}>
-                <summary>
-                  {L("其他外部记录 · 未核实", "Other unverified input")} ·{" "}
-                  {date(x.captured)}
-                </summary>
-                <pre>{JSON.stringify(JSON.parse(x.payload), null, 2)}</pre>
-              </details>
-            ))}
-          {r.info.agent && (
+          {!IS_WEB && detail && <References row={r} refs={detail.refs} />}
+          {!IS_WEB && <RepoInfo ctx={ctx} r={r} detail={detail} />}
+          {!IS_WEB && <Analysis r={r} ctx={ctx} detail={detail} />}
+          {!IS_WEB &&
+            detail?.agent_records
+              ?.filter(
+                (x) =>
+                  !r.info.agent ||
+                  JSON.stringify(JSON.parse(x.payload)) !==
+                    JSON.stringify(r.info.agent),
+              )
+              .map((x, i) => (
+                <details key={i}>
+                  <summary>
+                    {L("其他外部记录 · 未核实", "Other unverified input")} ·{" "}
+                    {date(x.captured)}
+                  </summary>
+                  <pre>{JSON.stringify(JSON.parse(x.payload), null, 2)}</pre>
+                </details>
+              ))}
+          {!IS_WEB && r.info.agent && (
             <details>
               <summary>
                 {L("外部原始记录 · 未核实", "External record · Unverified")}
@@ -1179,12 +1300,12 @@ function Detail({ ctx, initial, itemId }) {
               <pre>{JSON.stringify(r.info.agent, null, 2)}</pre>
             </details>
           )}
-          <details open>
+          <details open={!IS_WEB}>
             <summary>
               {L("规则评分", "Rules")} · {r.score} / 100　
               {L("置信度", "Confidence")} {r.confidence}%
             </summary>
-            {r.reasons.factors.map(([v, w, msg], i) => (
+            {(r.reasons?.factors || []).map(([v, w, msg], i) => (
               <div className="factor" key={i}>
                 <div className="flex">
                   {labels()[i]}
@@ -1195,45 +1316,47 @@ function Detail({ ctx, initial, itemId }) {
                 <span>{ruleText(msg)}</span>
               </div>
             ))}
-            {r.reasons.evidence?.length > 0 && (
+            {r.reasons?.evidence?.length > 0 && (
               <p className="muted">
                 {L("证据线索", "Evidence cues")} ·{" "}
                 {r.reasons.evidence.join(" · ")}
               </p>
             )}
-            {r.reasons.actions?.length > 0 && (
+            {r.reasons?.actions?.length > 0 && (
               <p className="muted">
                 {L("操作线索", "Action cues")} · {r.reasons.actions.join(" · ")}
               </p>
             )}
-            {r.reasons.penalties.map(([a, b]) => (
+            {(r.reasons?.penalties || []).map(([a, b]) => (
               <p key={a}>
                 {ruleText(a)} −{b}
               </p>
             ))}
-            <div className="flex">
-              {r.reasons.version}{" "}
-              {r.grade &&
-                L(
-                  "* 人工评级，规则分保留",
-                  "* Manual grade, rule score retained",
-                )}
-              <Select
-                value={r.grade || ""}
-                options={{
-                  "": L("自动评级", "Auto grade"),
-                  S: "S",
-                  A: "A",
-                  B: "B",
-                  C: "C",
-                  D: "D",
-                }}
-                onChange={(grade) => change([r.id], { grade })}
-              />
-            </div>
+            {!IS_WEB && (
+              <div className="flex">
+                {r.reasons.version}{" "}
+                {r.grade &&
+                  L(
+                    "* 人工评级，规则分保留",
+                    "* Manual grade, rule score retained",
+                  )}
+                <Select
+                  value={r.grade || ""}
+                  options={{
+                    "": L("自动评级", "Auto grade"),
+                    S: "S",
+                    A: "A",
+                    B: "B",
+                    C: "C",
+                    D: "D",
+                  }}
+                  onChange={(grade) => change([r.id], { grade })}
+                />
+              </div>
+            )}
           </details>
-          <Journal r={r} ctx={ctx} />
-          {detail && (
+          {!IS_WEB && <Journal r={r} ctx={ctx} />}
+          {!IS_WEB && detail && (
             <details>
               <summary>
                 {L("操作与评分历史", "Activity & score history")}
@@ -1258,13 +1381,15 @@ function Detail({ ctx, initial, itemId }) {
 
 function App() {
   useLanguage();
+  const initialRoute = useRef(parseInitialRoute()).current;
   let [folder, setFolder] = state(""),
-    [repoQ, setRepoQ] = state("");
+    [repoQ, setRepoQ] = state(""),
+    [webLibTab, setWebLibTab] = state<"saved" | "history">("saved");
   let [d, setD] = state<any>(null),
-    [page, setPage] = state(0),
+    [page, setPage] = state(initialRoute.page),
     [q, Q] = state(""),
     [mode, setMode] = state("list"),
-    [active, setActive] = state<number>(null),
+    [active, setActive] = state<number>(initialRoute.itemId),
     [collapsed, collapse] = state(false),
     [mobile, setMobile] = state(false),
     [moreOpen, setMoreOpen] = state(false),
@@ -1297,6 +1422,7 @@ function App() {
   const focusPins =
     page === 0 && tab === "focus" ? focus.plan?.ids.join(",") || "" : "";
   function goto(p) {
+    if (IS_WEB && ![0, 1, 3, 4, 7, 16].includes(p)) p = 0;
     setFolder("");
     setRepoQ("");
     setPage(p);
@@ -1318,6 +1444,9 @@ function App() {
     N(30);
     window.scrollTo(0, 0);
   }
+  useEffect(() => {
+    syncWebHistory(page, active);
+  }, [page, active]);
   const home =
     page == 0 &&
     !filter &&
@@ -1338,6 +1467,15 @@ function App() {
     const request = new AbortController();
     refreshing.current = request;
     try {
+      if (IS_WEB) {
+        const next = await webLoadOverview(q);
+        if (n === epoch.current && !request.signal.aborted) {
+          setD(next);
+          setOffline("");
+          setStatsFailed(false);
+        }
+        return;
+      }
       let path =
         "overview?q=" + encodeURIComponent(q) + (compact ? "&home=true" : "");
       if (focusPins) path += "&pins=" + encodeURIComponent(focusPins);
@@ -1402,6 +1540,7 @@ function App() {
     };
   }, [q, compact, focusPins, todayOnly]);
   useEffect(() => {
+    if (IS_WEB) return;
     const poll = () => {
       if (!document.hidden && !refreshing.current) latest.current();
     };
@@ -1456,12 +1595,25 @@ function App() {
     savePreference("theme", choice);
   }, [light]);
   async function change(ids, fields, expected?: Record<string, unknown>) {
+    if (IS_WEB) {
+      webApplyChange(ids, fields);
+      await refresh();
+      if (typeof fields.saved === "boolean") {
+        toast(
+          fields.saved
+            ? L("已保存到浏览器收藏", "Saved in browser")
+            : L("已取消收藏", "Removed from saved"),
+        );
+      }
+      return;
+    }
     for (let i = 0; i < ids.length; i += 1000)
       await api("change", { ids: ids.slice(i, i + 1000), ...fields, expected });
     await refresh();
     toast(L("已更新", "Updated"));
   }
   async function sync(id = 0) {
+    if (IS_WEB) return;
     await api("sync?sid=" + id, {});
     toast(L("已启动采集", "Sync started"));
     setTimeout(refresh, 400);
@@ -1495,7 +1647,12 @@ function App() {
           (r.title + " " + r.tags + " " + r.summary).toLowerCase().includes(x),
         )) &&
       (page != 4 || r.kind == "github") &&
-      (page != 7 || !folder || folder == r.folder) &&
+      (page != 7 ||
+        (IS_WEB
+          ? webLibTab === "saved"
+            ? Boolean(r.saved)
+            : Boolean(r.read_at)
+          : !folder || folder == r.folder)) &&
       (page != 8 || ["planned", "applied"].includes(r.state) || r.practice),
   );
   let order = (a, b) =>
@@ -1737,7 +1894,7 @@ function App() {
     H,
     order,
   };
-  if (page == 4)
+  if (page == 4 && d)
     ctx.show = show = radar(
       ctx,
       show.filter((r) =>
@@ -1778,19 +1935,33 @@ function App() {
             (a, b) => b.score - a.score || b.created.localeCompare(a.created),
           ),
         ).slice(0, 6);
-  const PRIMARY_NAV: Array<{ id: number; label: string }> = [
-    { id: 0, label: L("发现", "Discover") },
-    { id: 1, label: L("全球", "Global") },
-    { id: 4, label: L("开源", "Open Source") },
-    { id: 3, label: L("专题", "Events") },
-    { id: 7, label: L("知识库", "Library") },
-    { id: 15, label: L("论文", "Papers") },
-  ];
-  const MORE_GROUPS: Array<{ title: string; ids: number[] }> = [
-    { title: L("情报与分析", "INTELLIGENCE"), ids: [2, 5, 9] },
-    { title: L("个人与学习", "STUDY & PERSONAL"), ids: [13, 14, 8, 6] },
-    { title: L("系统管理", "SYSTEM"), ids: [10, 12, 11] },
-  ];
+  const PRIMARY_NAV: Array<{ id: number; label: string }> = IS_WEB
+    ? [
+        { id: 0, label: L("首页精选", "Home") },
+        { id: 1, label: L("全球资讯", "Discover") },
+        { id: 4, label: L("开源项目", "Open Source") },
+        { id: 3, label: L("热门事件", "Events") },
+        { id: 7, label: L("我的收藏", "Saved") },
+        { id: 16, label: L("关于", "About") },
+      ]
+    : [
+        { id: 0, label: L("发现", "Discover") },
+        { id: 1, label: L("全球", "Global") },
+        { id: 4, label: L("开源", "Open Source") },
+        { id: 3, label: L("专题", "Events") },
+        { id: 7, label: L("知识库", "Library") },
+        { id: 15, label: L("论文", "Papers") },
+      ];
+  const MORE_GROUPS: Array<{ title: string; ids: number[] }> = IS_WEB
+    ? []
+    : [
+        { title: L("情报与分析", "INTELLIGENCE"), ids: [2, 5, 9] },
+        { title: L("个人与学习", "STUDY & PERSONAL"), ids: [13, 14, 8, 6] },
+        { title: L("系统管理", "SYSTEM"), ids: [10, 12, 11] },
+      ];
+  const DRAWER_IDS = IS_WEB
+    ? [0, 1, 4, 3, 7, 16]
+    : icons.map((_, i) => i).filter((i) => i !== 16);
   const inMore = MORE_GROUPS.some((g) => g.ids.includes(page));
   const toggleFocusMode = () => {
     B(false);
@@ -1837,41 +2008,56 @@ function App() {
               </Button>
             </div>
             <div className="xf-drawer-body">
-              {icons.map((I, i) => (
-                <React.Fragment key={i}>
-                  {[0, 6, 10, 13].includes(i) && (
-                    <div className="navlabel">
-                      {
-                        L(
-                          { 0: "工作台", 6: "个人空间", 10: "管理", 13: "学习" },
-                          {
-                            0: "WORKSPACE",
-                            6: "PERSONAL",
-                            10: "SYSTEM",
-                            13: "STUDY",
-                          },
-                        )[i]
-                      }
-                    </div>
-                  )}
-                  <button
-                    title={names()[i]}
-                    aria-label={names()[i]}
-                    aria-current={page === i ? "page" : undefined}
-                    className={"navlink " + (page == i ? "on" : "")}
-                    onClick={() => goto(i)}
-                  >
-                    <I />
-                    <span>{names()[i]}</span>
-                    {i == 7 && Boolean(d.counts?.saved) && (
-                      <small className="push">{d.counts?.saved}</small>
+              {DRAWER_IDS.map((i) => {
+                const I = icons[i];
+                return (
+                  <React.Fragment key={i}>
+                    {!IS_WEB && [0, 6, 10, 13].includes(i) && (
+                      <div className="navlabel">
+                        {
+                          L(
+                            { 0: "工作台", 6: "个人空间", 10: "管理", 13: "学习" },
+                            {
+                              0: "WORKSPACE",
+                              6: "PERSONAL",
+                              10: "SYSTEM",
+                              13: "STUDY",
+                            },
+                          )[i]
+                        }
+                      </div>
                     )}
-                    {i === 14 && Boolean(d.counts?.due) && (
-                      <small className="push">{d.counts.due}</small>
-                    )}
-                  </button>
-                </React.Fragment>
-              ))}
+                    <button
+                      title={names()[i]}
+                      aria-label={names()[i]}
+                      aria-current={page === i ? "page" : undefined}
+                      className={"navlink " + (page == i ? "on" : "")}
+                      onClick={() => goto(i)}
+                    >
+                      <I />
+                      <span>{names()[i]}</span>
+                      {i == 7 && Boolean(d.counts?.saved) && (
+                        <small className="push">{d.counts?.saved}</small>
+                      )}
+                      {!IS_WEB && i === 14 && Boolean(d.counts?.due) && (
+                        <small className="push">{d.counts.due}</small>
+                      )}
+                    </button>
+                  </React.Fragment>
+                );
+              })}
+              {IS_WEB && (
+                <div className="xf-drawer-ext">
+                  <a href={BRAND.xUrl} target="_blank" rel="noreferrer" className="navlink">
+                    <ExternalLink />
+                    <span>X · {BRAND.xHandle}</span>
+                  </a>
+                  <a href={BRAND.githubUrl} target="_blank" rel="noreferrer" className="navlink">
+                    <GitFork />
+                    <span>GitHub</span>
+                  </a>
+                </div>
+              )}
             </div>
             <div className="xf-drawer-foot">
               <div className="avatar">SF</div>
@@ -1879,9 +2065,11 @@ function App() {
                 <b>SignalFlow</b>
                 <div className="flex muted">
                   <span className={"dot" + (offline ? " disconnected" : "")} />
-                  {offline
-                    ? L("等待重新连接", "Reconnecting")
-                    : L("本地工作区", "Local workspace")}
+                  {IS_WEB
+                    ? L("公开情报站 · 3h 自动更新", "Public Edition · 3h Sync")
+                    : offline
+                      ? L("等待重新连接", "Reconnecting")
+                      : L("本地工作区", "Local workspace")}
                 </div>
               </div>
             </div>
@@ -1954,50 +2142,52 @@ function App() {
               </button>
             ))}
 
-            <div className="xf-more-wrap" ref={moreRef}>
-              <button
-                type="button"
-                className={"xf-more-btn" + (inMore ? " on" : "")}
-                aria-expanded={moreOpen}
-                aria-haspopup="menu"
-                onClick={() => setMoreOpen(!moreOpen)}
-              >
-                <span>{inMore ? names()[page] : L("更多", "More")}</span>
-                <ChevronDown />
-              </button>
-              {moreOpen && (
-                <div className="xf-more-menu" role="menu">
-                  {MORE_GROUPS.map((grp) => (
-                    <div key={grp.title} className="xf-more-group">
-                      <div className="xf-more-label">{grp.title}</div>
-                      {grp.ids.map((idx) => {
-                        const I = icons[idx];
-                        return (
-                          <button
-                            key={idx}
-                            type="button"
-                            role="menuitem"
-                            data-page={idx}
-                            className={
-                              "xf-more-item navlink" + (page === idx ? " on" : "")
-                            }
-                            onClick={() => goto(idx)}
-                          >
-                            <I />
-                            <span>{names()[idx]}</span>
-                            {idx === 14 && Boolean(d.counts?.due) && (
-                              <span className="xf-nav-count push">
-                                {d.counts.due}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            {MORE_GROUPS.length > 0 && (
+              <div className="xf-more-wrap" ref={moreRef}>
+                <button
+                  type="button"
+                  className={"xf-more-btn" + (inMore ? " on" : "")}
+                  aria-expanded={moreOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setMoreOpen(!moreOpen)}
+                >
+                  <span>{inMore ? names()[page] : L("更多", "More")}</span>
+                  <ChevronDown />
+                </button>
+                {moreOpen && (
+                  <div className="xf-more-menu" role="menu">
+                    {MORE_GROUPS.map((grp) => (
+                      <div key={grp.title} className="xf-more-group">
+                        <div className="xf-more-label">{grp.title}</div>
+                        {grp.ids.map((idx) => {
+                          const I = icons[idx];
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              role="menuitem"
+                              data-page={idx}
+                              className={
+                                "xf-more-item navlink" + (page === idx ? " on" : "")
+                              }
+                              onClick={() => goto(idx)}
+                            >
+                              <I />
+                              <span>{names()[idx]}</span>
+                              {idx === 14 && Boolean(d.counts?.due) && (
+                                <span className="xf-nav-count push">
+                                  {d.counts.due}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </nav>
 
           <div className="xf-header-right">
@@ -2013,15 +2203,28 @@ function App() {
                 {light ? <Moon /> : <Sun />}
               </Button>
             </div>
-            <button
-              className="btn sync"
-              disabled={d.busy || !!offline}
-              onClick={() => sync()}
-              aria-label={L("本地采集", "Sync local sources")}
-            >
-              <RefreshCw className={d.busy ? "spin" : ""} />
-              <span>{d.busy ? L("采集中", "Syncing") : L("同步", "Sync")}</span>
-            </button>
+            {IS_WEB ? (
+              <a
+                className="btn sync xf-github-cta"
+                href={BRAND.githubUrl}
+                target="_blank"
+                rel="noreferrer"
+                title="GitHub · SignalFlow"
+              >
+                <GitFork />
+                <span>GitHub</span>
+              </a>
+            ) : (
+              <button
+                className="btn sync"
+                disabled={d.busy || !!offline}
+                onClick={() => sync()}
+                aria-label={L("本地采集", "Sync local sources")}
+              >
+                <RefreshCw className={d.busy ? "spin" : ""} />
+                <span>{d.busy ? L("采集中", "Syncing") : L("同步", "Sync")}</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -2098,29 +2301,99 @@ function App() {
 
         <div className={page == 0 ? "cols" : ""}>
           <div className="content">
-            {page == 10 && <Sources ctx={ctx} />}
-            {!d.statsReady &&
+            {!IS_WEB && page == 10 && <Sources ctx={ctx} />}
+            {!IS_WEB &&
+              !d.statsReady &&
               !statsFailed &&
               [2, 3, 5, 9, 11].includes(page) && (
                 <p className="muted" role="status">
                   {L("正在加载辅助数据…", "Loading supporting data…")}
                 </p>
               )}
-            {page == 11 && d.statsReady && <SettingsView ctx={ctx} />}
-            {page == 12 && <CloudSync ctx={ctx} />}
-            {page == 13 && <StudyTracks ctx={ctx} />}
-            {page == 14 && <ReviewPlan ctx={ctx} />}
-            {page == 15 && <PaperStudio ctx={ctx} />}
-            {page == 6 && <Importer ctx={ctx} />}
-            {page == 3 && d.statsReady && <Events ctx={ctx} />}
-            {page == 5 && d.statsReady && <People ctx={ctx} />}
-            {d.statsReady && (page == 2 || page == 9) && (
+            {!IS_WEB && page == 11 && d.statsReady && <SettingsView ctx={ctx} />}
+            {!IS_WEB && page == 12 && <CloudSync ctx={ctx} />}
+            {!IS_WEB && page == 13 && <StudyTracks ctx={ctx} />}
+            {!IS_WEB && page == 14 && <ReviewPlan ctx={ctx} />}
+            {!IS_WEB && page == 15 && <PaperStudio ctx={ctx} />}
+            {!IS_WEB && page == 6 && <Importer ctx={ctx} />}
+            {page == 3 &&
+              (IS_WEB ? (
+                <div className="xf-web-events">
+                  {d.events.length ? (
+                    d.events.map((ev) => (
+                      <section key={ev.id} className="xf-side-card" style={{ marginBottom: 14 }}>
+                        <div className="flex wrap" style={{ marginBottom: 8 }}>
+                          <strong style={{ fontSize: 16 }}>
+                            <SidebarTitle text={ev.title} />
+                          </strong>
+                          <span className="score gA push">
+                            {ev.count} {L("个来源", "sources")}
+                          </span>
+                        </div>
+                        <p className="muted" style={{ marginBottom: 10 }}>
+                          {(ev.sources || []).join(" · ")} · {age(ev.updated)}
+                        </p>
+                        {(ev.items || []).map((it) => (
+                          <button
+                            key={it.id}
+                            type="button"
+                            className="xf-event-row"
+                            onClick={() => open(it)}
+                          >
+                            <Brand s={it.source} />
+                            <span>
+                              <SidebarTitle text={it.title} />
+                            </span>
+                            <span className="muted push">{it.source}</span>
+                          </button>
+                        ))}
+                      </section>
+                    ))
+                  ) : (
+                    <Empty text={L("当前周期暂无跨源聚合热点事件，可前往全球资讯查看最新条目。", "No multi-source event clusters yet.")} />
+                  )}
+                </div>
+              ) : (
+                d.statsReady && <Events ctx={ctx} />
+              ))}
+            {!IS_WEB && page == 5 && d.statsReady && <People ctx={ctx} />}
+            {!IS_WEB && d.statsReady && (page == 2 || page == 9) && (
               <Brief key={page} ctx={ctx} />
             )}
-            {page == 4 && <Radar ctx={ctx} />}
-            {(page == 7 || page == 8) && (
+            {page == 4 &&
+              (IS_WEB ? (
+                <div className="flex filters wrap" style={{ marginTop: 0 }}>
+                  <div className="search flex" style={{ maxWidth: 340 }}>
+                    <Search />
+                    <input
+                      value={repoQ}
+                      placeholder={L("筛选开源项目名、技术栈或标签…", "Filter repos by name, stack, or tag…")}
+                      onChange={(e) => setRepoQ(e.target.value)}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <Radar ctx={ctx} />
+              ))}
+            {page == 7 &&
+              (IS_WEB ? (
+                <WebLibraryTools
+                  subtab={webLibTab}
+                  setSubtab={setWebLibTab}
+                  savedItems={list.filter((x) => x.saved)}
+                  readItems={list.filter((x) => x.read_at)}
+                  onClearHistory={() => {
+                    refresh();
+                    toast(L("已清空浏览器阅读历史", "Browser history cleared"));
+                  }}
+                />
+              ) : (
+                <LibraryTools ctx={ctx} folder={folder} setFolder={setFolder} />
+              ))}
+            {!IS_WEB && page == 8 && (
               <LibraryTools ctx={ctx} folder={folder} setFolder={setFolder} />
             )}
+            {page == 16 && <WebAboutPage d={d} />}
             {page == 0 && tab == "focus" && (
               <FocusHeader
                 focus={focus}
@@ -2187,13 +2460,15 @@ function App() {
                           >
                             <SlidersHorizontal />
                           </Button>
-                          <Button
-                            title={L("批量", "Batch")}
-                            cls={bulk ? "chosen" : ""}
-                            onClick={() => B(!bulk)}
-                          >
-                            <SquareCheck />
-                          </Button>
+                          {!IS_WEB && (
+                            <Button
+                              title={L("批量", "Batch")}
+                              cls={bulk ? "chosen" : ""}
+                              onClick={() => B(!bulk)}
+                            >
+                              <SquareCheck />
+                            </Button>
+                          )}
                         </>
                       )}
                       <div className="group flex">
@@ -2510,24 +2785,48 @@ function App() {
         <div className="xf-footer-inner">
           <span>
             <strong>SignalFlow · 信流</strong> —{" "}
-            {L(
-              "本地优先的 AI 与开发者情报阅读器 · Ctrl+K 搜索 · J/K 切换",
-              "Local-first AI & developer intelligence reader · Ctrl+K search · J/K navigate",
-            )}
+            {IS_WEB
+              ? L(
+                  `由 ${BRAND.author}（${BRAND.xHandle}）构建 · 公开 AI 情报站 · 每 3 小时自动更新`,
+                  `Built by ${BRAND.author} (${BRAND.xHandle}) · Public AI signal radar · 3h auto-sync`,
+                )
+              : L(
+                  "本地优先的 AI 与开发者情报阅读器 · Ctrl+K 搜索 · J/K 切换",
+                  "Local-first AI & developer intelligence reader · Ctrl+K search · J/K navigate",
+                )}
           </span>
           <div className="xf-footer-links">
-            <button type="button" onClick={() => goto(10)}>
-              {L("信息源管理", "Sources")}
-            </button>
-            <button type="button" onClick={() => goto(2)}>
-              {L("每日简报", "Daily Brief")}
-            </button>
-            <button type="button" onClick={() => goto(12)}>
-              {L("云端同步", "Cloud sync")}
-            </button>
-            <button type="button" onClick={() => goto(11)}>
-              {L("系统设置", "Settings")}
-            </button>
+            {IS_WEB ? (
+              <>
+                <a href={BRAND.xUrl} target="_blank" rel="noreferrer">
+                  X ({BRAND.xHandle}) ↗
+                </a>
+                <a href={BRAND.githubUrl} target="_blank" rel="noreferrer">
+                  GitHub ↗
+                </a>
+                <button type="button" onClick={() => goto(16)}>
+                  {L("关于本站", "About")}
+                </button>
+                <a href={BRAND.issuesUrl} target="_blank" rel="noreferrer">
+                  {L("问题反馈", "Feedback")} ↗
+                </a>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={() => goto(10)}>
+                  {L("信息源管理", "Sources")}
+                </button>
+                <button type="button" onClick={() => goto(2)}>
+                  {L("每日简报", "Daily Brief")}
+                </button>
+                <button type="button" onClick={() => goto(12)}>
+                  {L("云端同步", "Cloud sync")}
+                </button>
+                <button type="button" onClick={() => goto(11)}>
+                  {L("系统设置", "Settings")}
+                </button>
+              </>
+            )}
           </div>
         </div>
       </footer>
@@ -2541,4 +2840,4 @@ createRoot(document.getElementById("root")).render(
     <App />
   </ReaderBoundary>,
 );
-installRecovery();
+if (!IS_WEB) installRecovery();

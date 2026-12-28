@@ -1,0 +1,64 @@
+name: SignalFlow Web Edition — Staleness Watchdog
+
+on:
+  schedule:
+    # Daily check at 01:43 UTC (09:43 Beijing time)
+    - cron: "43 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-freshness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE_URL: ${{ vars.SF_SITE_URL || 'https://signalflow.pages.dev' }}
+      MAX_STALE_HOURS: "12"
+    steps:
+      - name: Check live meta.json freshness
+        id: check
+        run: |
+          python - <<'PY'
+          import datetime, json, os, sys, urllib.request
+          url = os.environ["SITE_URL"].rstrip("/") + "/data/meta.json"
+          max_h = float(os.environ["MAX_STALE_HOURS"])
+          try:
+              req = urllib.request.Request(url, headers={"User-Agent": "SignalFlow-Watchdog/0.4"})
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  meta = json.loads(resp.read(1048576).decode("utf-8"))
+          except Exception as e:
+              print(f"unreachable: {e}")
+              sys.exit(1)
+          updated = datetime.datetime.fromisoformat(meta["updated_at"])
+          age_h = (datetime.datetime.now(datetime.timezone.utc) - updated.astimezone(datetime.timezone.utc)).total_seconds() / 3600
+          print(f"Live meta updated_at={meta['updated_at']} age={age_h:.2f}h")
+          if age_h > max_h:
+              print(f"STALE: age {age_h:.2f}h exceeds {max_h}h")
+              sys.exit(2)
+          PY
+
+      - name: Open staleness alert issue if stale
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = "[SignalFlow Web] Live feed staleness alert (>12h)";
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              per_page: 20,
+            });
+            const existing = issues.find((i) => i.title === title);
+            const body = `Watchdog detected that \`${process.env.SITE_URL}/data/meta.json\` is unreachable or older than ${process.env.MAX_STALE_HOURS} hours.\n\nPlease inspect the latest \`SignalFlow Web Edition — Sync & Deploy\` workflow runs.`;
+            if (!existing) {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+              });
+            }

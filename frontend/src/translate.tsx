@@ -1,5 +1,6 @@
 import React, { useEffect, useSyncExternalStore } from "react";
 import { Languages, LoaderCircle } from "lucide-react";
+import { IS_WEB } from "./edition";
 import { L, loadPreference, savePreference } from "./i18n";
 
 const PREF_KEY = "sf-zh-translate";
@@ -69,8 +70,25 @@ export function needsTranslation(text?: string | null): boolean {
   return true;
 }
 
+export function seedTranslations(pairs: Array<[string, string]>) {
+  let changed = false;
+  for (const [orig, zh] of pairs) {
+    const k = (orig || "").trim();
+    const v = (zh || "").trim();
+    if (k && v && cache.get(k) !== v) {
+      cache.set(k, v);
+      changed = true;
+    }
+  }
+  if (changed) emit();
+}
+
 async function flushBatch() {
   flushTimer = null;
+  if (IS_WEB) {
+    pendingQueue.clear();
+    return;
+  }
   if (!pendingQueue.size) return;
   const batch: string[] = [];
   for (const text of Array.from(pendingQueue)) {
@@ -131,6 +149,7 @@ async function flushBatch() {
 }
 
 export function enqueueTranslation(texts: Array<string | undefined | null>) {
+  if (IS_WEB) return;
   const incoming: string[] = [];
   for (const raw of texts) {
     const s = (raw || "").trim();

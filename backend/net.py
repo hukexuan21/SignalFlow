@@ -1,4 +1,4 @@
-import http.client, ssl, socket, ipaddress, time, threading, re
+import http.client, ssl, socket, ipaddress, time, threading, re, os
 from urllib.parse import urlsplit, urljoin, urlencode, parse_qsl, urlunsplit
 from collections import defaultdict
 
@@ -112,14 +112,21 @@ def fetch(url, headers=None, trusted=True, redirects=3):
                 con._create_connection = lambda *a, **k: socket.create_connection(
                     (str(addr), 443), timeout=9
                 )
+                req_headers = {
+                    "User-Agent": "SignalFlow-Reader/0.4 (+https://github.com/hukexuan21/SignalFlow)",
+                    "Accept-Encoding": "identity",
+                    **(headers or {}),
+                }
+                if host == "api.github.com":
+                    gh_token = os.environ.get("GITHUB_TOKEN", "").strip()
+                    if gh_token and "Authorization" not in req_headers:
+                        req_headers["Authorization"] = f"Bearer {gh_token}"
+                        req_headers.setdefault("Accept", "application/vnd.github+json")
+                        req_headers.setdefault("X-GitHub-Api-Version", "2022-11-28")
                 con.request(
                     "GET",
                     target,
-                    headers={
-                        "User-Agent": "SignalFlow-LocalReader/0.1",
-                        "Accept-Encoding": "identity",
-                        **(headers or {}),
-                    },
+                    headers=req_headers,
                 )
                 r = con.getresponse()
                 if r.status in (301, 302, 307, 308, 303) and redirects:

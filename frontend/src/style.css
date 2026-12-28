@@ -1656,12 +1656,128 @@ p {
   flex-wrap: wrap;
   gap: 14px;
 }
-.xf-footer-links button {
+.xf-footer-links button,
+.xf-footer-links a {
   color: var(--muted);
   font-size: 12.5px;
 }
-.xf-footer-links button:hover {
+.xf-footer-links button:hover,
+.xf-footer-links a:hover {
   color: var(--accent);
+}
+
+/* Web Edition About, Library, Share & Repo Meta */
+.xf-updated-pill {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.xf-share-row {
+  gap: 8px;
+  margin-top: 12px;
+}
+.xf-web-repo-box {
+  margin: 12px 0;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: var(--side);
+  border: 1px solid var(--border);
+}
+.xf-web-lib-bar {
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--side);
+  border: 1px solid var(--border);
+}
+.xf-drawer-ext {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.xf-about {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 980px;
+}
+.xf-about-hero {
+  padding: 26px 28px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+.xf-about-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue-ink);
+  background: var(--soft);
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+.xf-about-hero h2 {
+  margin: 0 0 10px;
+  font-size: clamp(20px, 2vw, 26px);
+  line-height: 1.35;
+}
+.xf-about-hero p {
+  margin: 0 0 18px;
+  color: var(--excerpt);
+  line-height: 1.72;
+  font-size: 14.5px;
+}
+.xf-about-actions {
+  gap: 10px;
+}
+.xf-about-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.xf-about-list {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  color: var(--excerpt);
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+.xf-about-list li {
+  margin-bottom: 8px;
+}
+.xf-source-health-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.xf-sh-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+}
+.xf-sh-item strong {
+  color: var(--text);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 780px) {
+  .xf-about-grid {
+    grid-template-columns: 1fr;
+  }
+  .xf-about-hero {
+    padding: 18px;
+  }
 }
 
 /* ==========================================================================
