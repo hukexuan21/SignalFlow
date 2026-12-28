@@ -373,87 +373,214 @@ export function Brand({ s }) {
     </span>
   );
 }
-function Wave() {
-  let ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    let c = ref.current,
-      g = c.getContext("2d");
-    if (!g) return;
-    for (let i = 0; i < 69; i++) {
-      let a = i / 68;
-      for (let x = 0; x < 1100; x += 6) {
-        let t = x / 1100;
-        let y =
-          225 +
-          100 * Math.sin(t * 6.3 - 1.5 + a * 1.7) +
-          85 * Math.sin(t * 9.3 + a * 2.6) +
-          130 * (a - 0.5) +
-          55 * Math.cos(t * 11 - a * 5);
-        let v = (0.25 + 0.75 * Math.sin(a * 5 + t * 6) ** 2) * (0.1 + 0.9 * t);
-        g.fillStyle =
-          "rgba(" +
-          Math.round(57 + 95 * a) +
-          ",233," +
-          Math.round(167 + 62 * a) +
-          "," +
-          v +
-          ")";
-        g.beginPath();
-        g.arc(x, y, 1.7, 0, Math.PI * 2);
-        g.fill();
-      }
-    }
-  }, []);
+const MARQUEE_DEFAULTS = [
+  "GitHub",
+  "arXiv",
+  "Hacker News",
+  "DeepMind",
+  "Hugging Face",
+  "Cloudflare",
+  "Vercel",
+  "LangChain",
+  "Simon Willison",
+  "One Useful Thing",
+  "Latent Space",
+  "Lil'Log",
+  "Microsoft Research",
+  "Google Developers",
+  "DEV Community",
+];
+
+function HeroStrip({
+  pageName,
+  total,
+  todayCount,
+  ts,
+  sources,
+  onPickSource,
+  tab,
+  focus,
+  onToggleFocus,
+}) {
+  const activeNames: string[] = Array.from(
+    new Set([
+      ...(sources || [])
+        .filter((s) => s.enabled && s.name)
+        .map((s) => String(s.name)),
+      ...MARQUEE_DEFAULTS,
+    ]),
+  ).slice(0, 16);
+  const mid = Math.ceil(activeNames.length / 2);
+  const rowA = activeNames.slice(0, mid);
+  const rowB = activeNames.slice(mid);
+  const dateLabel = new Date(ts).toLocaleDateString(en ? "en-US" : "zh-CN", {
+    month: "long",
+    day: "numeric",
+    weekday: "long",
+    timeZone: "Asia/Shanghai",
+  });
+
   return (
-    <canvas className="wave" ref={ref} width="1100" height="430" aria-hidden />
-  );
-}
-function Hero({ picks, open, today }) {
-  let [i, set] = state(0),
-    r = picks[i % picks.length];
-  const tr = useTranslatedItem(r);
-  if (!r) return null;
-  return (
-    <section className="hero">
-      <Wave />
-      <div className="heroBody">
-        <div className="flex accent">
-          <Newspaper size={16} />
-          <b>
-            {r.created.startsWith(today)
-              ? L("今日入库精选", "Today’s arrivals")
-              : L("近七天入库精选", "From the last 7 days")}
-          </b>
-          <span className="mono">
-            0{(i % picks.length) + 1} / 0{picks.length}
+    <section className="xf-hero">
+      <div className="xf-hero-left">
+        <div className="xf-hero-eyebrow">
+          <span className="xf-live-dot" aria-hidden />
+          <h1 className="xf-hero-h1">{pageName}</h1>
+          <span>·</span>
+          <span>{dateLabel}</span>
+          {todayCount != null && (
+            <>
+              <span>·</span>
+              <span>
+                {L(`今日入库 ${num(todayCount)} 条`, `${num(todayCount)} today`)}
+              </span>
+            </>
+          )}
+        </div>
+        <div className="xf-hero-title">
+          {L("追踪全球 AI 与开发者的", "Track real-time AI & builder ")}
+          <span className="xf-hero-accent">
+            {L("一手信号", "first-hand signals")}
           </span>
         </div>
-        <button className="headline" title={r.title} onClick={() => open(r)}>
-          {tr.title}
-        </button>
-        <div className="flex meta">
-          <Brand s={r.source} />
-          {r.source}
-          <i /> {catsFor(r)} <i />{" "}
-          <span title={date(r.published)}>{age(r.published)}</span> <i />
-          <span className="accent">
-            {level(r)} · {r.score}
+        <div className="xf-hero-sub">
+          <span>
+            {L(
+              `已收录 ${num(total)} 条本地情报 · 可解释评分 · 一键中文译文`,
+              `${num(total)} local signals · Explainable ranking · Built-in translation`,
+            )}
           </span>
+          <button
+            type="button"
+            className={"xf-hero-focus-btn " + (tab == "focus" ? "chosen" : "")}
+            aria-pressed={tab == "focus"}
+            onClick={onToggleFocus}
+          >
+            <Clock3 />
+            {L("20 分钟专注", "20 min focus")}
+            {focus.plan && tab !== "focus" && (
+              <small>
+                {focus.plan.done.length}/{focus.plan.ids.length}
+              </small>
+            )}
+          </button>
         </div>
       </div>
-      {picks.length > 1 && (
-        <div className="arrows flex">
-          {[-1, 1].map((v) => (
-            <Button
-              key={v}
-              title={v < 0 ? L("上一条", "Previous") : L("下一条", "Next")}
-              onClick={() => set((i + v + picks.length) % picks.length)}
-            >
-              {v < 0 ? <ChevronLeft /> : <ChevronRight />}
-            </Button>
-          ))}
+      <div
+        className="xf-logo-wall"
+        aria-label={L("信源生态墙", "Monitored source ecosystem")}
+      >
+        {[rowA, rowB].map((row, idx) => (
+          <div
+            key={idx}
+            className={"xf-marquee-row" + (idx === 1 ? " rev" : "")}
+          >
+            <div className="xf-marquee-track">
+              {[...row, ...row].map((name, j) => (
+                <button
+                  key={name + "-" + j}
+                  type="button"
+                  className="xf-marquee-tile"
+                  title={L(`按 ${name} 筛选`, `Filter by ${name}`)}
+                  onClick={() => onPickSource(name)}
+                >
+                  <Brand s={name} />
+                  <span>{name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function HotPulseCard({ r, featured, open }) {
+  const tr = useTranslatedItem(r);
+  const trackKind = itemTrack(r);
+  return (
+    <button
+      type="button"
+      className={"xf-pulse-card" + (featured ? " featured" : "")}
+      onClick={() => open(r)}
+    >
+      <div className="xf-pulse-top">
+        <Brand s={r.source} />
+        <strong>{r.source}</strong>
+        <span className="xf-pulse-badge">
+          {featured ? "★ " : ""}
+          {level(r)} {r.score}
+        </span>
+      </div>
+      <div className="xf-pulse-title" title={tr.titleTranslated ? r.title : undefined}>
+        {tr.title}
+      </div>
+      {r.summary && <div className="xf-pulse-excerpt">{tr.summary}</div>}
+      <div className="xf-pulse-foot">
+        <span className={"track-badge " + trackKind}>
+          {trackKind === "tips" ? L("技巧", "Tips") : L("前沿", "Frontier")}
+        </span>
+        <span>{catsFor(r)}</span>
+        <span className="push" title={date(r.info?.pushed || r.published)}>
+          {age(r.info?.pushed || r.published)}
+        </span>
+      </div>
+    </button>
+  );
+}
+
+function HotPulse({ picks, open, today }) {
+  let [offset, setOffset] = state(0);
+  if (!picks.length) return null;
+  const pageCount = Math.ceil(picks.length / 3);
+  const start = (offset % pageCount) * 3;
+  const visible = picks.slice(start, start + 3);
+  const hasToday = visible.some((x) => x.created?.startsWith(today));
+  return (
+    <section className="xf-pulse" aria-label={L("此刻精选", "Hot Pulse")}>
+      <div className="xf-pulse-head">
+        <span className="xf-live-dot" aria-hidden />
+        <h2>{L("此刻精选", "Hot Pulse")}</h2>
+        <span className="xf-pulse-sub">
+          {hasToday
+            ? L("今日跨源高分信号", "Today’s top cross-source signals")
+            : L("近七日高分跨源精选", "Top cross-source picks from the last 7 days")}
+        </span>
+        <div className="xf-pulse-meta">
+          <span>
+            {L(`共 ${picks.length} 条精选`, `${picks.length} picks`)}
+          </span>
+          {pageCount > 1 && (
+            <div className="xf-pulse-nav">
+              <button
+                type="button"
+                title={L("上一组", "Previous")}
+                onClick={() => setOffset((offset - 1 + pageCount) % pageCount)}
+              >
+                <ChevronLeft />
+              </button>
+              <button
+                type="button"
+                title={L("下一组", "Next")}
+                onClick={() => setOffset((offset + 1) % pageCount)}
+              >
+                <ChevronRight />
+              </button>
+            </div>
+          )}
         </div>
-      )}
+      </div>
+      <div className="xf-pulse-grid">
+        {visible.map((r, i) => (
+          <HotPulseCard
+            key={r.id}
+            r={r}
+            featured={start === 0 && i === 0}
+            open={open}
+          />
+        ))}
+      </div>
     </section>
   );
 }
@@ -564,6 +691,14 @@ export function Row({ r, ctx }) {
         </Button>
       )}
       <div className="grow">
+        <button
+          className={"storytitle " + (r.read_at ? "read" : "")}
+          title={tr.titleTranslated ? r.title : undefined}
+          onClick={() => open(r)}
+        >
+          {tr.title}
+        </button>
+        {r.summary && <div className="summary">{tr.summary}</div>}
         <div className="flex meta">
           <Brand s={r.source} />
           <strong>{r.source}</strong>
@@ -599,14 +734,6 @@ export function Row({ r, ctx }) {
             {r.grade ? "*" : ""} {r.score}
           </span>
         </div>
-        <button
-          className={"storytitle " + (r.read_at ? "read" : "")}
-          title={tr.titleTranslated ? r.title : undefined}
-          onClick={() => open(r)}
-        >
-          {tr.title}
-        </button>
-        {r.summary && <div className="summary">{tr.summary}</div>}
         {ctx.page == 0 && ctx.tab == "focus" && (
           <FocusCheck r={r} focus={ctx.focus} quiet={ctx.isQuiet(r)} />
         )}
@@ -649,11 +776,18 @@ function SidebarTitle({ text }: { text: string }) {
 }
 function Right({ ctx }) {
   let { d, goto, open, T, F } = ctx;
+  let [radarMode, setRadarMode] = state<"hot" | "new">("hot");
   let ss = d.sources.filter((x) => x.enabled),
     n = ss.filter((x) => x.status == "ok").length;
-  let repos = d.items
-    .filter((r) => r.info.stars != null)
-    .sort((a, b) => b.score - a.score)
+  let allRepos = d.items.filter((r) => r.info.stars != null);
+  let repos = [...allRepos]
+    .sort((a, b) =>
+      radarMode === "new"
+        ? String(b.info.pushed || b.published || "").localeCompare(
+            String(a.info.pushed || a.published || ""),
+          )
+        : b.score - a.score,
+    )
     .slice(0, 4);
   let pending = d.items
     .filter((x) => x.state == "inbox")
@@ -678,16 +812,142 @@ function Right({ ctx }) {
   }
   return (
     <aside className="right">
-      <section>
-        {head(<Activity />, L("本地采集", "Local sources"), 10)}
+      <section className="xf-side-card xf-radar-card">
+        {head(<GitFork />, L("站外开源雷达", "GitHub Radar"), 4)}
+        <div
+          className="xf-seg-tabs"
+          role="tablist"
+          aria-label={L("开源雷达排序", "Radar sort")}
+        >
+          <button
+            type="button"
+            className={radarMode === "hot" ? "on" : ""}
+            aria-pressed={radarMode === "hot"}
+            onClick={() => setRadarMode("hot")}
+          >
+            {L("热门高分", "Top ranked")}
+          </button>
+          <button
+            type="button"
+            className={radarMode === "new" ? "on" : ""}
+            aria-pressed={radarMode === "new"}
+            onClick={() => setRadarMode("new")}
+          >
+            {L("最新动态", "Latest push")}
+          </button>
+        </div>
+        <div className="xf-radar-list">
+          {repos.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              className="xf-radar-item"
+              onClick={() => open(r)}
+            >
+              <b>
+                <SidebarTitle text={r.title} />
+              </b>
+              <span className="xf-radar-meta">
+                <span
+                  className="dot"
+                  style={{
+                    background:
+                      {
+                        Python: "#5b9cde",
+                        TypeScript: "#4488e4",
+                        JavaScript: "#ecd453",
+                        Rust: "#d38d6e",
+                        Go: "#58c4c7",
+                      }[r.info.lang] || "var(--dim)",
+                  }}
+                />
+                <span>{r.info.lang || missing()}</span>
+                <span className="xf-radar-stars">
+                  <Star size={12} />
+                  {num(r.info.stars)}
+                </span>
+              </span>
+            </button>
+          ))}
+          {!repos.length && <Empty />}
+        </div>
+      </section>
+
+      <section className="xf-promo-card">
+        <div className="xf-promo-inner">
+          <div className="xf-promo-kicker">
+            <Sparkles size={12} />
+            {L("创作与学习工坊", "Creator & Study Studio")}
+          </div>
+          <h3>{L("论文拆解 · 选题生图", "Paper & Study Studio")}</h3>
+          <p>
+            {L(
+              "一键把前沿论文拆解成 X 爆款草稿与高清信息卡，同步沉淀你的个人复习计划。",
+              "Turn frontier papers into X drafts & HD cards, and keep your spaced review plan on track.",
+            )}
+          </p>
+          <div className="xf-promo-actions">
+            <button
+              type="button"
+              className="xf-promo-btn"
+              onClick={() => goto(15)}
+            >
+              <Sparkles />
+              <span>{L("进入论文拆解工坊", "Open Paper Studio")}</span>
+              <span className="push">X Studio →</span>
+            </button>
+            <button
+              type="button"
+              className="xf-promo-btn"
+              onClick={() => goto(13)}
+            >
+              <GraduationCap />
+              <span>{L("学习专题", "Study tracks")}</span>
+              <span className="push">{L("5 条路线", "5 tracks")}</span>
+            </button>
+            <button
+              type="button"
+              className="xf-promo-btn"
+              onClick={() => goto(14)}
+            >
+              <CalendarClock />
+              <span>{L("复习计划", "Review plan")}</span>
+              <span className="push">
+                {d.counts?.due ?? "–"} {L("待复习", "due")}
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {d.events.length > 0 && (
+        <section className="xf-side-card">
+          {head(<Orbit />, L("发展中的事件", "Developing events"), 3)}
+          {d.events.slice(0, 4).map((g, idx) => (
+            <button
+              className="xf-event-row"
+              key={g.id}
+              onClick={() => goto(3)}
+            >
+              <span className="xf-event-idx">0{idx + 1}</span>
+              <span>
+                <SidebarTitle text={g.title} />
+              </span>
+            </button>
+          ))}
+        </section>
+      )}
+
+      <section className="xf-side-card">
+        {head(<Activity />, L("本地采集状态", "Local sources"), 10)}
         <div className="flex health">
           <span className={"dot " + (n < ss.length ? "attention" : "")} />
-          {d.busy ? L("采集中", "Syncing") : L("上次成功", "Last OK")}{" "}
+          {d.busy ? L("采集中", "Syncing") : L("运行正常", "Healthy")}{" "}
           <strong>
             {n} / {ss.length}
           </strong>
           <span className="push">
-            {num(d.total)} {L("条信息", "items")}
+            {num(d.total)} {L("条", "items")}
           </span>
         </div>
         <div className="segments">
@@ -700,7 +960,7 @@ function Right({ ctx }) {
           ))}
         </div>
         <div className="flex muted">
-          {L("本地采集", "Local run")} {age(d.synced)}{" "}
+          {L("上次采集", "Last run")} {age(d.synced)}{" "}
           {ss.length > n && (
             <button className="push amber" onClick={() => goto(10)}>
               {ss.length - n} {L("待检查", "to check")}
@@ -714,76 +974,30 @@ function Right({ ctx }) {
           online={!ctx.offline}
         />
       </section>
-      <section className="study-shortcuts">
-        {head(<GraduationCap />, L("学习专题", "Study tracks"), 13)}
-        <p className="muted">
-          {L(
-            "财会、数据分析、自动化、商业和校园机会。",
-            "Finance, analytics, automation, business and campus leads.",
+
+      {pending.length > 0 && (
+        <section className="xf-side-card">
+          {head(
+            <Inbox />,
+            L("待处理收件箱", "Inbox") +
+              " · " +
+              (d.counts?.inbox ?? pending.length),
+            7,
           )}
-        </p>
-        <button className="flex review-link" onClick={() => goto(14)}>
-          <CalendarClock />
-          {L("复习计划", "Review plan")}
-          <span className="push">
-            {d.counts?.due ?? "–"} {L("待复习", "due")}
-          </span>
-        </button>
-        <button className="flex review-link" onClick={() => goto(15)}>
-          <Sparkles />
-          {L("论文拆解生图", "Paper Studio")}
-          <span className="push">{L("X 选题", "X Studio")}</span>
-        </button>
-      </section>
-      <section>
-        {head(<GitFork />, L("开源雷达", "GitHub Radar"), 4)}
-        {repos.map((r) => (
-          <button key={r.id} className="repo" onClick={() => open(r)}>
-            <b><SidebarTitle text={r.title} /></b>
-            <span className="flex muted">
-              <span
-                className="dot"
-                style={{
-                  background:
-                    {
-                      Python: "#5b9cde",
-                      TypeScript: "#4488e4",
-                      JavaScript: "#ecd453",
-                      Rust: "#d38d6e",
-                      Go: "#58c4c7",
-                    }[r.info.lang] || "var(--dim)",
-                }}
-              />
-              {r.info.lang || missing()}
-              <Star size={13} />
-              {num(r.info.stars)}
-            </span>
-          </button>
-        ))}
-        {!repos.length && <Empty />}
-      </section>
-      {d.events.length > 0 && (
-        <section>
-          {head(<Orbit />, L("发展中的事件", "Developing events"), 3)}
-          {d.events.slice(0, 3).map((g) => (
-            <button className="pending" key={g.id} onClick={() => goto(3)}>
-              <SidebarTitle text={g.title} />
+          {pending.slice(0, 3).map((r, idx) => (
+            <button
+              className="xf-event-row"
+              key={r.id}
+              onClick={() => open(r)}
+            >
+              <span className="xf-event-idx">0{idx + 1}</span>
+              <span>
+                <SidebarTitle text={r.title} />
+              </span>
             </button>
           ))}
         </section>
       )}
-      <section>
-        {head(
-          <Inbox />,
-          L("待处理", "Inbox") + " · " + (d.counts?.inbox ?? pending.length),
-          7,
-        )}
-        {pending.slice(0, 3).map((r) => (
-          <button className="pending" key={r.id} onClick={() => open(r)}>
-            <SidebarTitle text={r.title} />
-          </button>
-        ))}
-      </section>
     </aside>
   );
 }
@@ -1053,6 +1267,7 @@ function App() {
     [active, setActive] = state<number>(null),
     [collapsed, collapse] = state(false),
     [mobile, setMobile] = state(false),
+    [moreOpen, setMoreOpen] = state(false),
     [msg, toast] = state(""),
     [light, theme] = state(loadPreference("theme") == "light"),
     [filter, F] = state(false),
@@ -1068,6 +1283,7 @@ function App() {
     [lane, setLane] = state<"all" | "frontier" | "tips">("all"),
     [srcGroup, setSrcGroup] = state<"" | SourceGroupKey>("");
   const search = useRef<HTMLInputElement>(null),
+    moreRef = useRef<HTMLDivElement>(null),
     epoch = useRef(0),
     drafts = useRef(new Map<number, any>()),
     refreshing = useRef<AbortController>(null),
@@ -1092,6 +1308,7 @@ function App() {
     O(p == 1 ? "new" : "hot");
     F(false);
     setMobile(false);
+    setMoreOpen(false);
     B(false);
     setActive(null);
     setSelected([]);
@@ -1224,6 +1441,15 @@ function App() {
     let h = setTimeout(() => toast(""), 4600);
     return () => clearTimeout(h);
   }, [msg]);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node))
+        setMoreOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [moreOpen]);
   useEffect(() => {
     const choice = light ? "light" : "dark";
     document.documentElement.dataset.theme = choice;
@@ -1460,6 +1686,7 @@ function App() {
         return;
       if (e.key == "Escape") {
         setMobile(false);
+        setMoreOpen(false);
         setActive(null);
       }
       if (
@@ -1543,125 +1770,259 @@ function App() {
         )}
       </div>
     );
+  const pulsePicks =
+    picks.length >= 3
+      ? picks
+      : unique(
+          [...picks, ...pool].sort(
+            (a, b) => b.score - a.score || b.created.localeCompare(a.created),
+          ),
+        ).slice(0, 6);
+  const PRIMARY_NAV: Array<{ id: number; label: string }> = [
+    { id: 0, label: L("发现", "Discover") },
+    { id: 1, label: L("全球", "Global") },
+    { id: 4, label: L("开源", "Open Source") },
+    { id: 3, label: L("专题", "Events") },
+    { id: 7, label: L("知识库", "Library") },
+    { id: 15, label: L("论文", "Papers") },
+  ];
+  const MORE_GROUPS: Array<{ title: string; ids: number[] }> = [
+    { title: L("情报与分析", "INTELLIGENCE"), ids: [2, 5, 9] },
+    { title: L("个人与学习", "STUDY & PERSONAL"), ids: [13, 14, 8, 6] },
+    { title: L("系统管理", "SYSTEM"), ids: [10, 12, 11] },
+  ];
+  const inMore = MORE_GROUPS.some((g) => g.ids.includes(page));
+  const toggleFocusMode = () => {
+    B(false);
+    setSelected([]);
+    H(tab == "focus" ? "all" : "focus");
+    N(30);
+    S("");
+    C("");
+    M("0");
+    T("");
+    O("hot");
+    F(false);
+  };
   return (
     <div
       className={
         "app " +
-        (collapsed ? "collapsed " : "") +
         (mobile ? "mobile " : "") +
         (mode == "split" && r ? " splitting" : "")
       }
     >
       {mobile && (
-        <button
-          aria-label={L("关闭导航", "Close navigation")}
-          className="shade"
-          onClick={() => setMobile(false)}
-        />
-      )}
-      <nav>
-        <div className="logo">
-          <img src="/signal.svg" />
-          <b>SignalFlow</b>
-        </div>
-        <div className="navbody">
-          {icons.map((I, i) => (
-            <React.Fragment key={i}>
-              {[0, 6, 10, 13].includes(i) && (
-                <div className="navlabel">
-                  {
-                    L(
-                      { 0: "工作台", 6: "个人空间", 10: "管理", 13: "学习" },
-                      {
-                        0: "WORKSPACE",
-                        6: "PERSONAL",
-                        10: "SYSTEM",
-                        13: "STUDY",
-                      },
-                    )[i]
-                  }
-                </div>
-              )}
+        <>
+          <button
+            aria-label={L("关闭导航", "Close navigation")}
+            className="shade"
+            onClick={() => setMobile(false)}
+          />
+          <aside className="xf-drawer" aria-label={L("全部页面", "All pages")}>
+            <div className="xf-drawer-head">
               <button
-                title={names()[i]}
-                aria-label={names()[i]}
-                aria-current={page === i ? "page" : undefined}
-                className={"navlink " + (page == i ? "on" : "")}
-                onClick={() => goto(i)}
+                type="button"
+                className="xf-brand"
+                onClick={() => goto(0)}
               >
-                <I />
-                <span>{names()[i]}</span>
-                {i == 7 && Boolean(d.counts?.saved) && (
-                  <small className="push">{d.counts?.saved}</small>
-                )}
-                {i === 14 && Boolean(d.counts?.due) && (
-                  <small className="push">{d.counts.due}</small>
+                <img src="/signal.svg" alt="" />
+                <span className="xf-brand-name">SignalFlow</span>
+              </button>
+              <Button
+                title={L("关闭导航", "Close navigation")}
+                onClick={() => setMobile(false)}
+              >
+                <X />
+              </Button>
+            </div>
+            <div className="xf-drawer-body">
+              {icons.map((I, i) => (
+                <React.Fragment key={i}>
+                  {[0, 6, 10, 13].includes(i) && (
+                    <div className="navlabel">
+                      {
+                        L(
+                          { 0: "工作台", 6: "个人空间", 10: "管理", 13: "学习" },
+                          {
+                            0: "WORKSPACE",
+                            6: "PERSONAL",
+                            10: "SYSTEM",
+                            13: "STUDY",
+                          },
+                        )[i]
+                      }
+                    </div>
+                  )}
+                  <button
+                    title={names()[i]}
+                    aria-label={names()[i]}
+                    aria-current={page === i ? "page" : undefined}
+                    className={"navlink " + (page == i ? "on" : "")}
+                    onClick={() => goto(i)}
+                  >
+                    <I />
+                    <span>{names()[i]}</span>
+                    {i == 7 && Boolean(d.counts?.saved) && (
+                      <small className="push">{d.counts?.saved}</small>
+                    )}
+                    {i === 14 && Boolean(d.counts?.due) && (
+                      <small className="push">{d.counts.due}</small>
+                    )}
+                  </button>
+                </React.Fragment>
+              ))}
+            </div>
+            <div className="xf-drawer-foot">
+              <div className="avatar">SF</div>
+              <div>
+                <b>SignalFlow</b>
+                <div className="flex muted">
+                  <span className={"dot" + (offline ? " disconnected" : "")} />
+                  {offline
+                    ? L("等待重新连接", "Reconnecting")
+                    : L("本地工作区", "Local workspace")}
+                </div>
+              </div>
+            </div>
+          </aside>
+        </>
+      )}
+
+      <header className="xf-header">
+        <div className="xf-header-inner">
+          <button
+            type="button"
+            className="xf-mobile-btn"
+            title={L("切换导航", "Toggle menu")}
+            aria-label={L("切换导航", "Toggle menu")}
+            onClick={() => setMobile(!mobile)}
+          >
+            <PanelLeft />
+          </button>
+
+          <button
+            type="button"
+            className="xf-brand"
+            onClick={() => goto(0)}
+            title="SignalFlow · 信流"
+          >
+            <img src="/signal.svg" alt="" />
+            <span className="xf-brand-name">SignalFlow</span>
+            <span className="xf-brand-badge">{L("信流", "AI")}</span>
+          </button>
+
+          <div role="search" className="search flex">
+            <Search />
+            <input
+              ref={search}
+              maxLength={120}
+              aria-label={L("全局搜索", "Global search")}
+              placeholder={L(
+                "搜索信号、项目或作者…",
+                "Search signals, repos, people…",
+              )}
+              value={q}
+              onChange={(e) => {
+                if (page != 1) goto(1);
+                Q(e.target.value);
+              }}
+            />
+            {q ? (
+              <Button title={L("清空搜索", "Clear")} onClick={() => Q("")}>
+                <X />
+              </Button>
+            ) : (
+              <kbd>Ctrl K</kbd>
+            )}
+          </div>
+
+          <nav className="xf-topnav" aria-label={L("主导航", "Primary navigation")}>
+            {PRIMARY_NAV.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                data-page={item.id}
+                aria-current={page === item.id ? "page" : undefined}
+                className={"xf-navlink navlink" + (page === item.id ? " on" : "")}
+                onClick={() => goto(item.id)}
+              >
+                <span>{item.label}</span>
+                {item.id === 7 && Boolean(d.counts?.saved) && (
+                  <span className="xf-nav-count">{d.counts?.saved}</span>
                 )}
               </button>
-            </React.Fragment>
-          ))}
-        </div>
-        <div className="local">
-          <div className="avatar">SF</div>
-          <div>
-            <b>SignalFlow</b>
-            <div className="flex muted">
-              <span className={"dot" + (offline ? " disconnected" : "")} />
-              {offline
-                ? L("等待重新连接", "Reconnecting")
-                : L("本地工作区", "Local workspace")}
+            ))}
+
+            <div className="xf-more-wrap" ref={moreRef}>
+              <button
+                type="button"
+                className={"xf-more-btn" + (inMore ? " on" : "")}
+                aria-expanded={moreOpen}
+                aria-haspopup="menu"
+                onClick={() => setMoreOpen(!moreOpen)}
+              >
+                <span>{inMore ? names()[page] : L("更多", "More")}</span>
+                <ChevronDown />
+              </button>
+              {moreOpen && (
+                <div className="xf-more-menu" role="menu">
+                  {MORE_GROUPS.map((grp) => (
+                    <div key={grp.title} className="xf-more-group">
+                      <div className="xf-more-label">{grp.title}</div>
+                      {grp.ids.map((idx) => {
+                        const I = icons[idx];
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            role="menuitem"
+                            data-page={idx}
+                            className={
+                              "xf-more-item navlink" + (page === idx ? " on" : "")
+                            }
+                            onClick={() => goto(idx)}
+                          >
+                            <I />
+                            <span>{names()[idx]}</span>
+                            {idx === 14 && Boolean(d.counts?.due) && (
+                              <span className="xf-nav-count push">
+                                {d.counts.due}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
+          </nav>
+
+          <div className="xf-header-right">
+            <div className="xf-util-pill">
+              <TranslateSwitch />
+              <span className="xf-util-sep" aria-hidden />
+              <LanguageSwitch />
+              <span className="xf-util-sep" aria-hidden />
+              <Button
+                title={L("切换主题", "Theme")}
+                onClick={() => theme(!light)}
+              >
+                {light ? <Moon /> : <Sun />}
+              </Button>
+            </div>
+            <button
+              className="btn sync"
+              disabled={d.busy || !!offline}
+              onClick={() => sync()}
+              aria-label={L("本地采集", "Sync local sources")}
+            >
+              <RefreshCw className={d.busy ? "spin" : ""} />
+              <span>{d.busy ? L("采集中", "Syncing") : L("同步", "Sync")}</span>
+            </button>
           </div>
-        </div>
-      </nav>
-      <header>
-        <Button
-          title={L("切换导航", "Toggle menu")}
-          onClick={() =>
-            innerWidth <= 900 ? setMobile(!mobile) : collapse(!collapsed)
-          }
-        >
-          <PanelLeft />
-        </Button>
-        <div role="search" className="search flex">
-          <Search />
-          <input
-            ref={search}
-            maxLength={120}
-            aria-label={L("全局搜索", "Global search")}
-            placeholder={L(
-              "搜索信息、项目和作者…",
-              "Search articles, projects, people…",
-            )}
-            value={q}
-            onChange={(e) => {
-              if (page != 1) goto(1);
-              Q(e.target.value);
-            }}
-          />
-          {q ? (
-            <Button title={L("清空搜索", "Clear")} onClick={() => Q("")}>
-              <X />
-            </Button>
-          ) : (
-            <kbd>Ctrl K</kbd>
-          )}
-        </div>
-        <div className="push flex">
-          <TranslateSwitch />
-          <LanguageSwitch />
-          <Button title={L("切换主题", "Theme")} onClick={() => theme(!light)}>
-            {light ? <Moon /> : <Sun />}
-          </Button>
-          <button
-            className="btn sync"
-            disabled={d.busy || !!offline}
-            onClick={() => sync()}
-            aria-label={L("本地采集", "Sync local sources")}
-          >
-            <RefreshCw className={d.busy ? "spin" : ""} />
-            <span>{d.busy ? L("采集中", "Syncing") : L("同步", "Sync")}</span>
-          </button>
         </div>
       </header>
       <main>
@@ -1695,46 +2056,46 @@ function App() {
             </button>
           </div>
         )}
-        <div className="heading flex">
-          <h1>{names()[page]}</h1>
-          {page == 0 && (
-            <button
-              className={"btn focusToggle " + (tab == "focus" ? "chosen" : "")}
-              aria-pressed={tab == "focus"}
-              onClick={() => {
-                B(false);
-                setSelected([]);
-                H(tab == "focus" ? "all" : "focus");
-                N(30);
-                S("");
-                C("");
-                M("0");
-                T("");
-                O("hot");
-                F(false);
-              }}
-            >
-              <Clock3 />
-              {L("20 分钟", "20 min")}
-              {focus.plan && tab !== "focus" && (
-                <small>
-                  {focus.plan.done.length}/{focus.plan.ids.length}
-                </small>
-              )}
-            </button>
-          )}
-          {page == 0 && (
-            <span className="muted flex calendar">
-              <CalendarDays />
-              {new Date(d.ts).toLocaleDateString(en ? "en-US" : "zh-CN", {
-                month: "long",
-                day: "numeric",
-                weekday: "long",
-                timeZone: "Asia/Shanghai",
-              })}
-            </span>
-          )}
-        </div>
+
+        {page === 0 && tab !== "focus" && (
+          <HeroStrip
+            pageName={names()[0]}
+            total={d.total}
+            todayCount={d.counts?.today}
+            ts={d.ts}
+            sources={d.sources}
+            onPickSource={(name) => {
+              setLane("all");
+              setSrcGroup("");
+              S(src === name ? "" : name);
+              N(30);
+            }}
+            tab={tab}
+            focus={focus}
+            onToggleFocus={toggleFocusMode}
+          />
+        )}
+
+        {page === 0 && tab === "all" && !q && !src && !srcGroup && lane === "all" && (
+          <HotPulse picks={pulsePicks} open={open} today={today} />
+        )}
+
+        {(page !== 0 || tab === "focus") && (
+          <div className="heading flex">
+            <h1>{names()[page]}</h1>
+            {page == 0 && (
+              <button
+                className={"btn focusToggle " + (tab == "focus" ? "chosen" : "")}
+                aria-pressed={tab == "focus"}
+                onClick={toggleFocusMode}
+              >
+                <Clock3 />
+                {L("20 分钟", "20 min")}
+              </button>
+            )}
+          </div>
+        )}
+
         <div className={page == 0 ? "cols" : ""}>
           <div className="content">
             {page == 10 && <Sources ctx={ctx} />}
@@ -1760,9 +2121,6 @@ function App() {
             {(page == 7 || page == 8) && (
               <LibraryTools ctx={ctx} folder={folder} setFolder={setFolder} />
             )}
-            {page == 0 && tab == "all" && (
-              <Hero picks={picks} open={open} today={today} />
-            )}
             {page == 0 && tab == "focus" && (
               <FocusHeader
                 focus={focus}
@@ -1772,130 +2130,140 @@ function App() {
             )}
             {[0, 1, 4, 7, 8].includes(page) && (
               <>
-                <div className="toolbar flex wrap">
-                  {page == 0 ? (
+                <div className="xf-feed-dock">
+                  <div className="toolbar flex wrap">
+                    {page == 0 ? (
+                      <div
+                        className="tabs flex feed-tabs"
+                        role="group"
+                        aria-label={L("信息流范围", "Feed selection")}
+                      >
+                        {Object.entries({
+                          all: L("为你推荐", "For you"),
+                          today: L("今日入库", "Today"),
+                          unread: L("未读", "Unread"),
+                          saved: L("我的收藏", "Saved"),
+                        }).map(([k, v]) => (
+                          <button
+                            className={tab == k ? "sel" : ""}
+                            aria-pressed={tab === k}
+                            data-tab={k}
+                            key={k}
+                            onClick={() => {
+                              if (k === "today") O("added");
+                              else if (todayOnly) O("hot");
+                              setSelected([]);
+                              B(false);
+                              H(k);
+                              N(30);
+                              S("");
+                              C("");
+                              T("");
+                              M("0");
+                              F(false);
+                            }}
+                          >
+                            {v}
+                            {k === "today" && d.counts?.today != null && (
+                              <span className="today-number">
+                                {num(d.counts.today)}
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <b>
+                        {num(show.length)} {L("条内容", "items")}
+                      </b>
+                    )}
+                    <div className="flex push controls">
+                      {tab !== "focus" && (
+                        <>
+                          <Button
+                            title={L("筛选", "Filter")}
+                            cls={filter ? "chosen" : ""}
+                            onClick={() => F(!filter)}
+                          >
+                            <SlidersHorizontal />
+                          </Button>
+                          <Button
+                            title={L("批量", "Batch")}
+                            cls={bulk ? "chosen" : ""}
+                            onClick={() => B(!bulk)}
+                          >
+                            <SquareCheck />
+                          </Button>
+                        </>
+                      )}
+                      <div className="group flex">
+                        {[AlignJustify, LayoutGrid, BookOpen, Columns2].map(
+                          (I, i) => (
+                            <Button
+                              key={i}
+                              title={
+                                L(
+                                  ["紧凑列表", "瀑布流", "阅读模式", "分栏阅读"],
+                                  ["Compact", "Grid", "Reading", "Split"],
+                                )[i]
+                              }
+                              cls={
+                                mode == ["list", "grid", "read", "split"][i]
+                                  ? "chosen"
+                                  : ""
+                              }
+                              onClick={() =>
+                                setMode(["list", "grid", "read", "split"][i])
+                              }
+                            >
+                              <I />
+                            </Button>
+                          ),
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  {(page === 0 || page === 1) && laneCounts && tab !== "focus" && (
                     <div
-                      className="tabs flex feed-tabs"
+                      className="lane-bar flex wrap"
                       role="group"
-                      aria-label={L("信息流范围", "Feed selection")}
+                      aria-label={L("双轨内容分类", "Dual-track content filter")}
                     >
-                      {Object.entries({
-                        all: L("推荐流", "For you"),
-                        today: L("今日入库", "Today"),
-                        unread: L("未读", "Unread"),
-                        saved: L("已收藏", "Saved"),
-                      }).map(([k, v]) => (
+                      {(
+                        [
+                          ["all", L("全部内容", "All"), laneCounts.all],
+                          [
+                            "frontier",
+                            L("AI 前沿资讯", "AI Frontier"),
+                            laneCounts.frontier,
+                          ],
+                          [
+                            "tips",
+                            L("大佬实用技巧", "Expert Tips"),
+                            laneCounts.tips,
+                          ],
+                        ] as const
+                      ).map(([k, label, n]) => (
                         <button
-                          className={tab == k ? "sel" : ""}
-                          aria-pressed={tab === k}
-                          data-tab={k}
                           key={k}
+                          type="button"
+                          data-lane={k}
+                          className={"lane-pill " + k + (lane === k ? " on" : "")}
+                          aria-pressed={lane === k}
                           onClick={() => {
-                            if (k === "today") O("added");
-                            else if (todayOnly) O("hot");
-                            setSelected([]);
-                            B(false);
-                            H(k);
-                            N(30);
+                            setLane(k);
+                            setSrcGroup("");
                             S("");
-                            C("");
-                            T("");
-                            M("0");
-                            F(false);
+                            N(30);
                           }}
                         >
-                          {v}
-                          {k === "today" && d.counts?.today != null && (
-                            <span className="today-number">
-                              {num(d.counts.today)}
-                            </span>
-                          )}
+                          <span>{label}</span>
+                          <small>{num(n)}</small>
                         </button>
                       ))}
                     </div>
-                  ) : (
-                    <b>
-                      {num(show.length)} {L("条内容", "items")}
-                    </b>
                   )}
-                  <div className="flex push controls">
-                    {tab !== "focus" && (
-                      <>
-                        <Button
-                          title={L("筛选", "Filter")}
-                          cls={filter ? "chosen" : ""}
-                          onClick={() => F(!filter)}
-                        >
-                          <SlidersHorizontal />
-                        </Button>
-                        <Button
-                          title={L("批量", "Batch")}
-                          cls={bulk ? "chosen" : ""}
-                          onClick={() => B(!bulk)}
-                        >
-                          <SquareCheck />
-                        </Button>
-                      </>
-                    )}
-                    <div className="group flex">
-                      {[AlignJustify, LayoutGrid, BookOpen, Columns2].map(
-                        (I, i) => (
-                          <Button
-                            key={i}
-                            title={
-                              L(
-                                ["紧凑列表", "瀑布流", "阅读模式", "分栏阅读"],
-                                ["Compact", "Grid", "Reading", "Split"],
-                              )[i]
-                            }
-                            cls={
-                              mode == ["list", "grid", "read", "split"][i]
-                                ? "chosen"
-                                : ""
-                            }
-                            onClick={() =>
-                              setMode(["list", "grid", "read", "split"][i])
-                            }
-                          >
-                            <I />
-                          </Button>
-                        ),
-                      )}
-                    </div>
-                  </div>
                 </div>
-                {(page === 0 || page === 1) && laneCounts && tab !== "focus" && (
-                  <div
-                    className="lane-bar flex wrap"
-                    role="group"
-                    aria-label={L("双轨内容分类", "Dual-track content filter")}
-                  >
-                    {(
-                      [
-                        ["all", L("全部内容", "All"), laneCounts.all],
-                        ["frontier", L("AI 前沿资讯", "AI Frontier"), laneCounts.frontier],
-                        ["tips", L("大佬实用技巧", "Expert Tips"), laneCounts.tips],
-                      ] as const
-                    ).map(([k, label, n]) => (
-                      <button
-                        key={k}
-                        type="button"
-                        data-lane={k}
-                        className={"lane-pill " + k + (lane === k ? " on" : "")}
-                        aria-pressed={lane === k}
-                        onClick={() => {
-                          setLane(k);
-                          setSrcGroup("");
-                          S("");
-                          N(30);
-                        }}
-                      >
-                        <span>{label}</span>
-                        <small>{num(n)}</small>
-                      </button>
-                    ))}
-                  </div>
-                )}
                 {(page === 0 || page === 1) &&
                   laneCounts &&
                   tab !== "focus" &&
@@ -1907,7 +2275,7 @@ function App() {
                       {groupCounts.length > 1 && (
                         <div className="source-subbar flex wrap">
                           <span className="source-sublabel">
-                            {L("来源分类", "Source type")}
+                            {L("来源分类", "Type")}
                           </span>
                           <button
                             type="button"
@@ -1920,7 +2288,7 @@ function App() {
                               N(30);
                             }}
                           >
-                            {L("全部类型", "All types")}
+                            {L("全部类型", "All")}
                             <small>{num(lanePool.length)}</small>
                           </button>
                           {groupCounts.map(([g, n]) => (
@@ -1961,7 +2329,7 @@ function App() {
                               N(30);
                             }}
                           >
-                            {L("全部来源", "All sources")}
+                            {L("全部来源", "All")}
                             <small>{num(groupFilteredPool.length)}</small>
                           </button>
                           {sourceCounts.map(([name, n]) => (
@@ -2138,6 +2506,31 @@ function App() {
           {page == 0 && <Right ctx={ctx} />}
         </div>
       </main>
+      <footer className="xf-footer">
+        <div className="xf-footer-inner">
+          <span>
+            <strong>SignalFlow · 信流</strong> —{" "}
+            {L(
+              "本地优先的 AI 与开发者情报阅读器 · Ctrl+K 搜索 · J/K 切换",
+              "Local-first AI & developer intelligence reader · Ctrl+K search · J/K navigate",
+            )}
+          </span>
+          <div className="xf-footer-links">
+            <button type="button" onClick={() => goto(10)}>
+              {L("信息源管理", "Sources")}
+            </button>
+            <button type="button" onClick={() => goto(2)}>
+              {L("每日简报", "Daily Brief")}
+            </button>
+            <button type="button" onClick={() => goto(12)}>
+              {L("云端同步", "Cloud sync")}
+            </button>
+            <button type="button" onClick={() => goto(11)}>
+              {L("系统设置", "Settings")}
+            </button>
+          </div>
+        </div>
+      </footer>
       {active && <Detail key={active} initial={r} itemId={active} ctx={ctx} />}
       {error}
     </div>

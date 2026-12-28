@@ -29,13 +29,13 @@ try {
   await page.setViewportSize({ width: 1440, height: 940 });
   let first = page.locator(".story").first(),
     id = await first.getAttribute("data-item");
-  await first.locator(".tools button").click();
-  await page.waitForSelector(".tools .chosen");
+  await first.locator(".tools button:not(.translate-row-btn)").click();
+  await page.waitForSelector(".tools button:not(.translate-row-btn).chosen");
   await first.locator(".storytitle").click();
   await page.waitForSelector("dialog[open]");
   await page.waitForTimeout(550);
   await page.reload();
-  await page.waitForSelector(".tools .chosen");
+  await page.waitForSelector(".tools button:not(.translate-row-btn).chosen");
   assert(
     await page.locator('[data-item="' + id + '"] .storytitle.read').count(),
   );
@@ -43,12 +43,23 @@ try {
   await page.waitForSelector(".search input:focus");
   await page.keyboard.type("agent");
   await page.waitForTimeout(650);
-  await page.locator(".navlink").first().click();
-
   const goto = async (i) => {
-    await page.locator(".navlink").nth(i).click();
+    const mobileBtn = page.locator(".xf-mobile-btn");
+    if (await mobileBtn.isVisible()) {
+      await mobileBtn.click();
+      await page.locator(`.xf-drawer .navlink`).nth(i).click();
+    } else {
+      const top = page.locator(`.xf-topnav [data-page="${i}"]`);
+      if (await top.isVisible()) {
+        await top.click();
+      } else {
+        await page.locator(".xf-more-btn").click();
+        await page.locator(`.xf-more-menu [data-page="${i}"]`).click();
+      }
+    }
     await page.waitForTimeout(160);
   };
+  await goto(0);
   for (let i = 1; i < 12; i++) {
     await goto(i);
     assert((await page.locator("main").innerText()).length > 8, "empty " + i);
@@ -63,6 +74,7 @@ try {
   await page.getByText("确认导入", { exact: false }).click();
   await page.getByText("已导入 1").waitFor();
   await goto(7);
+  await page.getByText("example.org").first().waitFor({ timeout: 5000 }).catch(() => {});
   const download = page.waitForEvent("download");
   await page.getByText("CSV", { exact: true }).click();
   const csv = await download;
@@ -102,7 +114,6 @@ try {
   );
   await page.screenshot({ path: path + "/mobile.png" });
   for (let i = 1; i < 12; i++) {
-    await page.getByTitle("切换导航").click();
     await goto(i);
     assert(
       await page.evaluate(

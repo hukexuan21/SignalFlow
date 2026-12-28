@@ -128,7 +128,7 @@
   overflow-wrap: anywhere;
 }
 .hero .headline:hover {
-  color: #abf7dc;
+  color: var(--accent);
 }
 .hero .wave {
   opacity: 0.72;

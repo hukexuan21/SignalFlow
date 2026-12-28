@@ -70,81 +70,83 @@ header .push {
   line-height: 1.5;
 }
 .lane-bar {
-  gap: 8px;
-  margin: 2px 0 14px;
+  gap: 7px;
+  margin: 10px 0 0;
+  padding: 6px 9px;
+  border-radius: 12px;
+  background: var(--side);
+  border: 1px solid var(--border);
 }
 .lane-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 13px;
+  padding: 5px 13px;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--side);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--muted);
   font-size: 13px;
-  font-weight: 600;
-  transition: border-color 0.15s, background 0.15s, color 0.15s;
+  font-weight: 550;
 }
 .lane-pill:hover {
   color: var(--text);
-  border-color: var(--muted);
+  background: var(--over);
 }
 .lane-pill small {
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
   font-weight: 600;
-  opacity: 0.8;
+  opacity: 0.78;
 }
 .lane-pill.on {
-  color: var(--green);
-  border-color: var(--green);
+  color: var(--blue-ink);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
   background: var(--soft);
+  font-weight: 650;
 }
 .lane-pill.frontier.on {
-  color: #60a5fa;
-  border-color: #60a5fa;
-  background: rgba(96, 165, 250, 0.12);
+  color: var(--blue-ink);
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+  background: var(--soft);
 }
 .lane-pill.tips.on {
-  color: var(--green);
-  border-color: var(--green);
-  background: var(--soft);
+  color: var(--tips-color);
+  border-color: color-mix(in srgb, var(--tips-color) 32%, transparent);
+  background: var(--tips-soft);
 }
 .track-badge {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
-  border-radius: 4px;
+  padding: 2px 7px;
+  border-radius: 5px;
   font-size: 11px;
-  font-weight: 600;
-  line-height: 1.5;
+  font-weight: 650;
+  line-height: 1.4;
   white-space: nowrap;
 }
 .track-badge.frontier {
-  color: #60a5fa;
-  background: rgba(96, 165, 250, 0.12);
+  color: var(--blue-ink);
+  background: var(--soft);
 }
 .track-badge.tips {
-  color: var(--green);
-  background: var(--soft);
+  color: var(--tips-color);
+  background: var(--tips-soft);
 }
 .source-filter-panel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  margin: -4px 0 14px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--side);
+  gap: 7px;
+  padding: 8px 0 10px;
+  margin: 0 0 4px;
+  border-bottom: 1px solid var(--line);
 }
 .source-subbar {
   gap: 6px;
   align-items: center;
 }
 .source-sublabel {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--dim);
   min-width: 52px;
@@ -154,30 +156,29 @@ header .push {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
-  border-radius: 6px;
-  border: 1px solid var(--line);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
   background: var(--surface);
   color: var(--muted);
   font-size: 12px;
   font-weight: 500;
-  line-height: 1.45;
-  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  line-height: 1.4;
 }
 .src-chip:hover {
   color: var(--text);
-  border-color: var(--muted);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
 }
 .src-chip small {
-  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
-  opacity: 0.75;
+  opacity: 0.72;
 }
 .src-chip.on {
-  color: var(--green);
-  border-color: var(--green);
+  color: var(--blue-ink);
+  border-color: color-mix(in srgb, var(--accent) 36%, transparent);
   background: var(--soft);
-  font-weight: 600;
+  font-weight: 650;
 }
 .language-choice { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .language-choice p { font-size: 13px; }
