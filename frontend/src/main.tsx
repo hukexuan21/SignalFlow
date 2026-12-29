@@ -463,7 +463,7 @@ function HeroStrip({
             <>
               <span>·</span>
               <span className="xf-updated-pill" title={String(ts)}>
-                {L(`最近更新 ${updatedTime}`, `Updated ${updatedTime}`)}
+                {L(`最近更新 ${updatedTime} 北京时间`, `Updated ${updatedTime} UTC+8`)}
               </span>
             </>
           )}
@@ -475,12 +475,37 @@ function HeroStrip({
               </span>
             </>
           )}
+          {IS_WEB && (
+            <>
+              <span>·</span>
+              <a
+                className="xf-author-pill"
+                href={BRAND.xUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={L(`作者 ${BRAND.author} 的 X 主页`, `${BRAND.author} on X`)}
+              >
+                by {BRAND.author} ({BRAND.xHandle})
+              </a>
+            </>
+          )}
         </div>
         <div className="xf-hero-title">
-          {L("追踪全球 AI 与开发者的", "Track real-time AI & builder ")}
-          <span className="xf-hero-accent">
-            {L("一手信号", "first-hand signals")}
-          </span>
+          {IS_WEB ? (
+            <>
+              {L("全球 AI 前沿资讯与", "Curated global AI news & ")}
+              <span className="xf-hero-accent">
+                {L("实用工具精选", "practical tools")}
+              </span>
+            </>
+          ) : (
+            <>
+              {L("追踪全球 AI 与开发者的", "Track real-time AI & builder ")}
+              <span className="xf-hero-accent">
+                {L("一手信号", "first-hand signals")}
+              </span>
+            </>
+          )}
         </div>
         <div className="xf-hero-sub">
           <span>
@@ -1227,6 +1252,19 @@ function Detail({ ctx, initial, itemId }) {
               ? tr.summary
               : L("摘要缺失，请查看原文。", "No summary. Open original.")}
           </p>
+          {IS_WEB && (
+            <p className="muted" style={{ fontSize: 12, marginTop: -4 }}>
+              {tr.titleTranslated || tr.summaryTranslated
+                ? L(
+                    `来源：${r.source} · 公开摘要与中文译文仅供参考，完整内容及版权归属原发布方。`,
+                    `Source: ${r.source} · Public excerpt & translation for reference only. Rights belong to the original publisher.`,
+                  )
+                : L(
+                    `来源：${r.source} · 仅展示公开摘要与元数据，请点击上方按钮阅读原文。`,
+                    `Source: ${r.source} · Public excerpt & metadata only. Open the original article above.`,
+                  )}
+            </p>
+          )}
           {r.info.discussion && (
             <a
               className="accent"

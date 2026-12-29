@@ -26,9 +26,9 @@ jobs:
     timeout-minutes: 15
     env:
       VITE_EDITION: web
-      VITE_SITE_URL: ${{ vars.SF_SITE_URL || 'https://signalflow.pages.dev' }}
+      VITE_SITE_URL: ${{ vars.SF_SITE_URL || 'https://jofeie-signalflow.pages.dev' }}
       VITE_CF_ANALYTICS_TOKEN: ${{ vars.SF_CF_ANALYTICS_TOKEN || '' }}
-      CF_PAGES_PROJECT: ${{ vars.SF_CF_PAGES_PROJECT || 'signalflow' }}
+      CF_PAGES_PROJECT: ${{ vars.SF_CF_PAGES_PROJECT || 'jofeie-signalflow' }}
 
     steps:
       - name: Checkout repository
@@ -83,9 +83,21 @@ jobs:
       - name: Security, privacy & localhost-leak scan on dist-web
         run: python -B scripts/scan_web_dist.py frontend/dist-web
 
+      - name: Check Cloudflare deployment credentials
+        id: cf-auth
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_API_TOKEN" ] && [ -n "$CF_ACCOUNT_ID" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Deploy to Cloudflare Pages
         id: deploy
-        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        if: steps.cf-auth.outputs.configured == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -93,7 +105,7 @@ jobs:
           command: pages deploy frontend/dist-web --project-name=${{ env.CF_PAGES_PROJECT }} --branch=main
 
       - name: Notice when Cloudflare secrets are not configured yet
-        if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' || secrets.CLOUDFLARE_ACCOUNT_ID == '' }}
+        if: steps.cf-auth.outputs.configured != 'true'
         run: |
           echo "Cloudflare Pages secrets (CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID) not configured; skipping live deploy."
 

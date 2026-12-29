@@ -13,12 +13,12 @@ export const IS_WEB = EDITION === "web";
 export const SITE_URL =
   typeof __SF_SITE_URL__ !== "undefined" && __SF_SITE_URL__
     ? __SF_SITE_URL__
-    : "https://signalflow.pages.dev";
+    : "https://jofeie-signalflow.pages.dev";
 
 export const BRAND = {
   nameEn: "SignalFlow",
   nameZh: "信流",
-  author: "Hu",
+  author: "Jofeie",
   xHandle: "@Jofeie",
   xUrl: "https://x.com/Jofeie",
   githubUrl: "https://github.com/hukexuan21/SignalFlow",

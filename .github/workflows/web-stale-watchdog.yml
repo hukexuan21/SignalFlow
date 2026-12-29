@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      SITE_URL: ${{ vars.SF_SITE_URL || 'https://signalflow.pages.dev' }}
+      SITE_URL: ${{ vars.SF_SITE_URL || 'https://jofeie-signalflow.pages.dev' }}
       MAX_STALE_HOURS: "12"
     steps:
       - name: Check live meta.json freshness

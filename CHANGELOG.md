@@ -1,5 +1,13 @@
 # Unreleased · Local draft
 
+## 0.4.0 • 2026-12-29 Web Edition Public Launch Prep (公网轻量版上线修复与 X 引流优化)
+
+- 修复 `.github/workflows/web-edition-deploy.yml` 中 `if:` 直接引用 `secrets` 导致的 GitHub Actions 解析失败（改用前置 `cf-auth` 步骤级 `env` 校验 + 布尔输出）。
+- 核实 `signalflow.pages.dev` 已被第三方占用，将默认兜底项目名与站点地址调整为 `jofeie-signalflow` / `https://jofeie-signalflow.pages.dev`（仍优先读取 `SF_CF_PAGES_PROJECT` 与 `SF_SITE_URL` 仓库变量）。
+- 面向 X（`@Jofeie`）主页引流优化公网轻量版：统一作者署名 `Jofeie` 与定位「全球AI前沿资讯与实用工具精选」，更新 `1200×630` 分享图 `og-card.png` 与 OG/Twitter 元数据，明确标注北京时间更新时间，优化手机端首屏信息密度，并在详情页补充来源与译文版权说明。
+- 完成本地隔离采集（20/20 信源、327 条）、失败回滚测试（退出码 2 保留旧数据）、隐私泄露扫描（0 泄露）与 Playwright 多端回归测试（0 API 泄露、0 报错）。
+- Fixed GitHub Actions workflow parse error caused by referencing `secrets` directly in `if` conditionals, updated occupied fallback domain to `jofeie-signalflow.pages.dev`, and refined X/Twitter cards, author attribution (`Jofeie` / `@Jofeie`), Beijing-time update labels, mobile first-screen density, and source attribution for the static Web Edition.
+
 ## 0.3.0 • 2026-12-28 Paper Studio (论文拆解与生图工坊)
 
 - 新增「论文拆解 / Paper Studio」模块（`backend/papers.py`、`frontend/src/papers.tsx`）：自动筛选本地库中的 arXiv 与大厂研究院论文，计算可解释的 X 爆款潜力评分（含量化数据、反常识信号、热门赛道与一手背书）。

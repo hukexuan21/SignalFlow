@@ -219,8 +219,8 @@ export function WebAboutPage({ d }: { d: any }) {
         </h2>
         <p>
           {L(
-            "SignalFlow（信流）是一个开源、免费、每 3 小时自动更新的全球 AI 与开发者情报聚合站。所有条目均来自官方博客 RSS、GitHub、arXiv、Hacker News 与精选技术作者，按可解释规则打分并附带原文直达链接。",
-            "SignalFlow is an open-source, free AI & developer intelligence reader updated automatically every 3 hours from official blogs, GitHub, arXiv, Hacker News, and curated practitioners with explainable ranking and verified source links.",
+            "SignalFlow · 信流是面向中文与全球读者的「全球 AI 前沿资讯与实用工具精选」公开站，开源、免费、每 3 小时自动更新。所有条目均来自官方博客 RSS、GitHub、arXiv、Hacker News 与精选技术作者，按可解释规则打分并附带原文直达链接。",
+            "SignalFlow is an open-source, free curated reader for global AI news and practical tools, updated automatically every 3 hours from official blogs, GitHub, arXiv, Hacker News, and curated practitioners with explainable ranking and verified source links.",
           )}
         </p>
         <div className="xf-about-actions flex wrap">
@@ -316,7 +316,7 @@ export function WebAboutPage({ d }: { d: any }) {
           </h3>
           <span className="muted push" style={{ fontVariantNumeric: "tabular-nums" }}>
             {L("最近成功更新：", "Last updated: ")}
-            {updated ? updated.replace("T", " ").slice(0, 19) : "–"} ·{" "}
+            {updated ? `${updated.replace("T", " ").slice(0, 19)} ${L("北京时间", "UTC+8")}` : "–"} ·{" "}
             {okCount} / {sources.length} {L("正常", "healthy")}
           </span>
         </div>

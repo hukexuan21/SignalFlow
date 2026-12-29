@@ -404,9 +404,9 @@ def generate_seo_artifacts(
             f'<small>({src} · {orig})</small><p>{summary}</p></li>'
         )
     snippet = (
-        '<section aria-label="SignalFlow 最新公开 AI 情报摘要">\n'
-        f'  <h1>SignalFlow 信流 — 全球 AI 与开发者一手情报</h1>\n'
-        f'  <p>最近更新：{html.escape(str(meta.get("updated_at") or ""))} · 收录 {len(items)} 条公开信号</p>\n'
+        '<section aria-label="SignalFlow · 信流 最新公开 AI 情报摘要">\n'
+        f'  <h1>SignalFlow · 信流 — 全球AI前沿资讯与实用工具精选</h1>\n'
+        f'  <p>最近更新：{html.escape(str(meta.get("updated_at") or ""))}（北京时间）· 收录 {len(items)} 条公开信号</p>\n'
         f'  <ul>\n    ' + "\n    ".join(li_html) + "\n  </ul>\n"
         "</section>"
     )
@@ -417,7 +417,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build SignalFlow Web Edition static public feed.")
     parser.add_argument("--out-dir", default=str(ROOT / "frontend" / "public-web"))
     parser.add_argument("--cache-dir", default=str(ROOT / "public-cache"))
-    parser.add_argument("--site-url", default=os.environ.get("VITE_SITE_URL", "https://signalflow.pages.dev"))
+    parser.add_argument("--site-url", default=os.environ.get("VITE_SITE_URL", "https://jofeie-signalflow.pages.dev"))
     parser.add_argument("--previous-feed-url", default=os.environ.get("SF_PREVIOUS_FEED_URL", ""))
     parser.add_argument("--min-items", type=int, default=25)
     parser.add_argument("--min-ok-sources", type=int, default=4)
